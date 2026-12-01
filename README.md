@@ -190,4 +190,7 @@ dist/variant-chess-engine-shako-0.2.0.tar.gz
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+GPL-3.0-only. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+The vendored cJSON library keeps its own MIT license in
+[`vendor/cjson/LICENSE`](vendor/cjson/LICENSE).
