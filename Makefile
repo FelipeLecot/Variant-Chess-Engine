@@ -42,18 +42,18 @@ build: $(UCI_BIN) $(SERVER_BIN)
 
 server: $(SERVER_BIN)
 
-$(UCI_BIN): $(UCI_SRC)
+$(UCI_BIN): $(UCI_SRC) VERSION
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o $@ $(UCI_SRC) $(LDFLAGS)
 
-$(SERVER_BIN): $(SERVER_SRC)
+$(SERVER_BIN): $(SERVER_SRC) VERSION
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o $@ $(SERVER_SRC) $(LDFLAGS)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
 
-$(TEST_BIN): $(TEST_SRC)
+$(TEST_BIN): $(TEST_SRC) VERSION
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -o $@ $(TEST_SRC) $(LDFLAGS)
 

@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.2.1] - 2026-12-01
+
+### Changed
+
+- License changed to GPL-3.0-only; README and NOTICE updated. Vendored cJSON stays
+  MIT. No engine behavior change.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

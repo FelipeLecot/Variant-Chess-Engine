@@ -161,7 +161,7 @@ This is a deliberate v0.1 baseline, not a peak-strength engine:
 
 ```sh
 $ ./bin/engine-shako --version
-Variant Chess Engine 0.2.0 variant=shako board=10x10
+Variant Chess Engine 0.2.1 variant=shako board=10x10
 ```
 
 Create a release the same way as the other engines: bump `VERSION`, update
@@ -177,8 +177,8 @@ Platforms should pin a tag, never a branch. The tarball name carries both the va
 the version, so a pin is unambiguous:
 
 ```
-dist/variant-chess-engine-six-0.2.0.tar.gz
-dist/variant-chess-engine-shako-0.2.0.tar.gz
+dist/variant-chess-engine-six-0.2.1.tar.gz
+dist/variant-chess-engine-shako-0.2.1.tar.gz
 ```
 
 ## Roadmap
