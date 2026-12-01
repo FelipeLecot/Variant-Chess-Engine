@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build both variants
+        run: make all
+
+      - name: Run both test suites
+        run: make all-tests
+
+      - name: Smoke-test the binaries
+        run: |
+          ./bin/engine-six --version
+          ./bin/engine-shako --version
+          ./bin/engine-six bench
+          ./bin/engine-shako bench
+
+      - name: Build release tarballs
+        run: make release

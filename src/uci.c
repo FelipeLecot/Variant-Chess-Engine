@@ -1,0 +1,214 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#include "board.h"
+#include "config.h"
+#include "evaluation.h"
+#include "fen.h"
+#include "movegen.h"
+#include "notation.h"
+#include "perft.h"
+#include "search.h"
+#include "tt.h"
+#include "uci.h"
+#include "variant.h"
+
+static Board g_board;
+static int g_hashMb = 16;
+
+static void printScore(int eval) {
+    if (eval > MATE_BOUND) {
+        int plies = MATE_SCORE - eval;
+        printf("mate %d", (plies + 1) / 2);
+    } else if (eval < -MATE_BOUND) {
+        int plies = MATE_SCORE + eval;
+        printf("mate %d", -((plies + 1) / 2));
+    } else {
+        printf("cp %d", eval);
+    }
+}
+
+static void cmdUci(void) {
+    printf("id name %s %s (%s)\n", ENGINE_NAME, ENGINE_VERSION, VARIANT.name);
+    printf("id author Felipe Lecot\n");
+    printf("option name Hash type spin default 16 min 1 max 1024\n");
+    printf("uciok\n");
+}
+
+static void cmdPosition(char *args) {
+    char *movesPart = strstr(args, " moves ");
+    if (movesPart) {
+        *movesPart = '\0';
+        movesPart += 7;
+    }
+
+    if (strncmp(args, "startpos", 8) == 0) {
+        g_board = boardStart();
+    } else if (strncmp(args, "fen ", 4) == 0) {
+        g_board = boardFromFen(args + 4);
+    } else {
+        g_board = boardStart();
+    }
+
+    if (!movesPart) return;
+
+    char *save = NULL;
+    for (char *token = strtok_r(movesPart, " ", &save);
+         token;
+         token = strtok_r(NULL, " ", &save)) {
+        Move move;
+        if (!parseUciMove(&g_board, token, &move)) {
+            printf("info string illegal move %s\n", token);
+            break;
+        }
+        makeMove(&g_board, &move);
+    }
+}
+
+static void cmdGo(char *args) {
+    SearchLimits limits;
+    memset(&limits, 0, sizeof(limits));
+
+    char *save = NULL;
+    for (char *token = strtok_r(args, " ", &save);
+         token;
+         token = strtok_r(NULL, " ", &save)) {
+        if (strcmp(token, "depth") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.depth = atoi(token);
+        } else if (strcmp(token, "movetime") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.movetimeMs = atoll(token);
+        } else if (strcmp(token, "wtime") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.wtime = atoll(token);
+        } else if (strcmp(token, "btime") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.btime = atoll(token);
+        } else if (strcmp(token, "winc") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.winc = atoll(token);
+        } else if (strcmp(token, "binc") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.binc = atoll(token);
+        } else if (strcmp(token, "movestogo") == 0) {
+            token = strtok_r(NULL, " ", &save);
+            if (token) limits.movestogo = atoi(token);
+        } else if (strcmp(token, "infinite") == 0) {
+            /* Synchronous engine: a true infinite search would block the
+             * protocol loop forever. Cap it instead of pretending. */
+            if (limits.depth == 0) limits.depth = 8;
+        }
+    }
+
+    SearchResult result;
+    searchPosition(&g_board, &limits, &result);
+
+    unsigned long long nps = result.timeMs > 0
+        ? (unsigned long long)result.nodes * 1000ULL / (unsigned long long)result.timeMs
+        : 0;
+
+    printf("info depth %d score ", result.completedDepth);
+    printScore(result.eval);
+    printf(" nodes %llu nps %llu time %lld\n",
+           (unsigned long long)result.nodes, nps, result.timeMs);
+
+    if (result.haveMove) {
+        char text[16];
+        moveToUci(&result.bestMove, text, sizeof(text));
+        printf("bestmove %s\n", text);
+    } else {
+        printf("bestmove 0000\n");
+    }
+    fflush(stdout);
+}
+
+static void cmdSetOption(char *args) {
+    char *name = strstr(args, "name ");
+    char *value = strstr(args, "value ");
+    if (!name || !value) return;
+
+    name += 5;
+    char *nameEnd = strstr(name, " value ");
+    if (nameEnd) *nameEnd = '\0';
+
+    value += 6;
+    if (strncasecmp(name, "Hash", 4) == 0) {
+        int mb = atoi(value);
+        if (mb < 1) mb = 1;
+        if (mb > 1024) mb = 1024;
+        if (ttInit((size_t)mb)) g_hashMb = mb;
+    }
+}
+
+static void cmdPerft(char *args) {
+    bool divide = false;
+    char *save = NULL;
+    char *token = strtok_r(args, " ", &save);
+    if (token && strcmp(token, "divide") == 0) {
+        divide = true;
+        token = strtok_r(NULL, " ", &save);
+    }
+    int depth = token ? atoi(token) : 1;
+    if (depth < 0) depth = 0;
+
+    if (divide) {
+        perftDivide(&g_board, depth);
+    } else {
+        uint64_t nodes = perft(&g_board, depth);
+        printf("perft(%d) = %llu\n", depth, (unsigned long long)nodes);
+    }
+    fflush(stdout);
+}
+
+static void cmdFen(char *args) {
+    g_board = boardFromFen(args);
+}
+
+void uciLoop(void) {
+    g_board = boardStart();
+    ttInit((size_t)g_hashMb);
+
+    char line[4096];
+    while (fgets(line, sizeof(line), stdin)) {
+        size_t len = strlen(line);
+        while (len && (line[len - 1] == '\n' || line[len - 1] == '\r'))
+            line[--len] = '\0';
+
+        if (strcmp(line, "uci") == 0) {
+            cmdUci();
+        } else if (strcmp(line, "isready") == 0) {
+            printf("readyok\n");
+        } else if (strcmp(line, "ucinewgame") == 0) {
+            ttClear();
+            g_board = boardStart();
+        } else if (strncmp(line, "position ", 9) == 0) {
+            cmdPosition(line + 9);
+        } else if (strcmp(line, "go") == 0) {
+            cmdGo(line + 2);
+        } else if (strncmp(line, "go ", 3) == 0) {
+            cmdGo(line + 3);
+        } else if (strncmp(line, "setoption ", 10) == 0) {
+            cmdSetOption(line + 10);
+        } else if (strncmp(line, "perft", 5) == 0) {
+            cmdPerft(line + 5);
+        } else if (strncmp(line, "fen ", 4) == 0) {
+            cmdFen(line + 4);
+        } else if (strcmp(line, "d") == 0 || strcmp(line, "board") == 0) {
+            printBoard(&g_board);
+            char fen[FEN_MAX];
+            boardToFen(&g_board, fen, sizeof(fen));
+            printf("FEN: %s\n", fen);
+        } else if (strcmp(line, "eval") == 0) {
+            printf("eval white %d, side-to-move %d\n",
+                   evaluateWhite(&g_board), evaluateSideToMove(&g_board));
+        } else if (strcmp(line, "help") == 0) {
+            printf("commands: uci isready ucinewgame position go setoption perft fen d eval quit\n");
+        } else if (strcmp(line, "quit") == 0) {
+            break;
+        }
+        fflush(stdout);
+    }
+}
