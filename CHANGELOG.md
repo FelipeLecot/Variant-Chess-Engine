@@ -4,6 +4,26 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- JSON-in/JSON-out engine operations (`legal-moves`, `apply-move`, `analyze`) in
+  `src/engine_ops.c`, shared by the native HTTP server and the WASM build.
+- Native HTTP service (`make server`) with `/health`, `/ready`, `/legal-moves`,
+  `/analyze`, and `/apply-move`, matching the Cursed Chess engine contract.
+- Emscripten WASM artifacts per variant via `make wasm` / `make wasm-all`, written
+  to `dist/wasm/engine-<variant>.js` as ES modules.
+- `Dockerfile` with a `VARIANT` build arg.
+- JSON contract documentation in `docs/JSON-CONTRACT.md`.
+
+### Changed
+
+- `engineInit()` is idempotent, so both the UCI binary and the JSON service can
+  call it safely from multiple entry points.
+- `make all` now builds the UCI binary and the HTTP server for each variant.
+- Release tarballs include both binaries.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

@@ -1,0 +1,155 @@
+# JSON engine contract
+
+The native server (`make server`) and the WASM build expose the same JSON-in /
+JSON-out operations from `src/engine_ops.c`. One implementation, two transports.
+
+All fields are camelCase. HTTP rejections stay `200`; the body carries an `error`
+field. The variant is fixed per binary (`VARIANT=six` or `VARIANT=shako`).
+
+## Position string
+
+A variant FEN, as described in [`VARIANTS.md`](VARIANTS.md):
+
+```
+<placement> <side> <castling> <en-passant> <halfmoves> <fullmoves>
+```
+
+Examples:
+
+```
+rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1
+c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
+```
+
+An empty or missing `position` falls back to the variant's start position.
+
+## Move notation
+
+Long algebraic: `<from><to>[promotion]`.
+
+Promotion suffixes: `q` queen, `r` rook, `b` bishop, `n` knight, `c` cannon,
+`e` elephant. A bare promotion move auto-queens.
+
+## `GET /health` and `GET /ready`
+
+Both return `{"status":"ok"}`. `/ready` is identical because the engine has no
+downstream dependency.
+
+## `POST /legal-moves`
+
+Request:
+
+```json
+{ "position": "<fen>" }
+```
+
+Response:
+
+```json
+{
+  "position": "<canonical fen>",
+  "moves": [{ "notation": "a3a4" }, { "notation": "a3a5" }],
+  "gameOver": null,
+  "winner": null,
+  "inCheck": false,
+  "generatedBy": "variant-engine-shako"
+}
+```
+
+- `gameOver`: `null`, `"checkmate"`, `"stalemate"`, or `"draw"`.
+- `winner`: `"white"`, `"black"`, or `null`.
+- `inCheck`: informational; it never gates move legality.
+- `generatedBy`: `variant-engine-six` or `variant-engine-shako`.
+
+## `POST /apply-move`
+
+Request:
+
+```json
+{ "position": "<fen>", "notation": "a3a5" }
+```
+
+Success:
+
+```json
+{
+  "position": "<new fen>",
+  "sideToMove": "black",
+  "gameOver": null,
+  "winner": null,
+  "inCheck": false
+}
+```
+
+Rejected:
+
+```json
+{ "error": "illegal-or-unknown-move" }
+```
+
+Malformed FEN:
+
+```json
+{ "error": "invalid-position" }
+```
+
+The move is re-validated against the position's legal move list. The response
+position is the canonical re-encoding, including the halfmove/fullmove clocks.
+
+## `POST /analyze`
+
+Request:
+
+```json
+{ "position": "<fen>", "depth": 5, "maxTimeMs": 5000 }
+```
+
+- `depth` defaults to 5 and is clamped to `[1, 64]`.
+- `maxTimeMs` is optional; `0` or omitted means no fixed budget.
+
+Response:
+
+```json
+{
+  "position": "<fen>",
+  "depth": 5,
+  "completedDepth": 5,
+  "evaluationCentipawns": 14,
+  "bestMove": { "notation": "a3a5" },
+  "gameOver": null,
+  "winner": null,
+  "inCheck": false,
+  "nodesSearched": 325901,
+  "timeMs": 171
+}
+```
+
+- `completedDepth` is the depth the search actually finished. A time-capped
+  search can finish lower than `depth`. Callers that need a trustworthy result
+  must key on `completedDepth`.
+- `evaluationCentipawns` is white-positive. The internal search is
+  side-to-move relative, so the wrapper flips the sign for Black.
+- `bestMove` is `null` when the position is already decided.
+- Mate scores are stored as large centipawn values near ±30,000. A consumer that
+  wants "mate in N" must decode them.
+
+## WASM exports
+
+`src/wasm/bindings.c` exports:
+
+```
+wasm_init()
+wasm_legal_moves(requestJson) -> char*
+wasm_analyze(requestJson)     -> char*
+wasm_apply_move(requestJson)  -> char*
+wasm_free_string(ptr)
+```
+
+Every returned string must be freed with `wasm_free_string` after
+`UTF8ToString` reads it. The artifacts are ES modules with the factory name
+`createVariantEngineModule`:
+
+```
+dist/wasm/engine-six.js
+dist/wasm/engine-shako.js
+```

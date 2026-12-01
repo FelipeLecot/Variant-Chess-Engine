@@ -22,12 +22,15 @@ platform's board model.
 ## Build
 
 ```sh
-make all                 # bin/engine-six and bin/engine-shako
-make VARIANT=shako       # only bin/engine-shako
-make VARIANT=six         # only bin/engine-six
+make all                 # UCI + HTTP server binaries for both variants
+make VARIANT=shako       # only the shako pair
+make VARIANT=six         # only the six pair
+make server VARIANT=six  # only the HTTP server
+make wasm-all            # dist/wasm/engine-six.js + engine-shako.js
 ```
 
-Requirements: a C11 compiler and `make`. No third-party dependencies.
+Requirements: a C11 compiler and `make`. WASM needs Docker with the Emscripten
+image (pulled on first use). No third-party runtime dependencies.
 
 ## Run
 
@@ -57,6 +60,44 @@ Convenience commands outside UCI:
 
 `bench` runs perft 1-4 and a depth-5 search. It is the quick smoke test for CI and for a
 new build on a new machine.
+
+## JSON service
+
+The native service speaks the same JSON contract as the Cursed Chess engine. See
+[`docs/JSON-CONTRACT.md`](docs/JSON-CONTRACT.md).
+
+```sh
+make server VARIANT=shako
+APP_HOST=0.0.0.0 APP_PORT=4000 ./bin/engine-shako-server
+```
+
+```
+GET  /health
+GET  /ready
+POST /legal-moves
+POST /analyze
+POST /apply-move
+```
+
+The server is thread-per-connection, but engine-exclusive routes are serialized
+because the search keeps process-global attack tables and a transposition table.
+
+## WASM
+
+```sh
+make wasm-all
+```
+
+Output:
+
+```
+dist/wasm/engine-six.js
+dist/wasm/engine-shako.js
+```
+
+Each file is a self-contained ES module (`SINGLE_FILE=1`) exporting the factory
+`createVariantEngineModule`. The exported functions are `wasm_init`,
+`wasm_legal_moves`, `wasm_analyze`, `wasm_apply_move`, and `wasm_free_string`.
 
 ## Test
 
@@ -120,7 +161,7 @@ This is a deliberate v0.1 baseline, not a peak-strength engine:
 
 ```sh
 $ ./bin/engine-shako --version
-Variant Chess Engine 0.1.0 variant=shako board=10x10
+Variant Chess Engine 0.2.0 variant=shako board=10x10
 ```
 
 Create a release the same way as the other engines: bump `VERSION`, update
@@ -136,16 +177,16 @@ Platforms should pin a tag, never a branch. The tarball name carries both the va
 the version, so a pin is unambiguous:
 
 ```
-dist/variant-chess-engine-six-0.1.0.tar.gz
-dist/variant-chess-engine-shako-0.1.0.tar.gz
+dist/variant-chess-engine-six-0.2.0.tar.gz
+dist/variant-chess-engine-shako-0.2.0.tar.gz
 ```
 
 ## Roadmap
 
 - more flat variants: larger boards and new fairy pieces (archbishop, chancellor, camel,
   zebra, grasshopper)
-- a JSON HTTP adapter so a platform can call the same core without a UCI bridge
 - per-variant evaluation tuning and an opening book
+- Cursed Chess integration for the `six` and `shako` modes
 
 ## License
 

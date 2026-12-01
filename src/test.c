@@ -1,8 +1,13 @@
 #include "unity.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include "bitboard.h"
 #include "board.h"
 #include "engine.h"
+#include "engine_ops.h"
 #include "fen.h"
 #include "geometry.h"
 #include "movegen.h"
@@ -252,6 +257,55 @@ static void test_perft_start(void) {
 #endif
 }
 
+static void test_json_legal_moves(void) {
+    char *json = engineLegalMoves("{\"position\":\"\"}");
+    TEST_ASSERT_NOT_NULL(json);
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"moves\""));
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"generatedBy\""));
+    TEST_ASSERT_NOT_NULL(strstr(json, VARIANT.startFen));
+    free(json);
+}
+
+static void test_json_apply_move(void) {
+    Board board = boardStart();
+    Move moves[MAX_MOVES];
+    int count = generateLegalMoves(&board, moves, MAX_MOVES);
+    TEST_ASSERT_TRUE(count > 0);
+
+    char notation[16];
+    moveToUci(&moves[0], notation, sizeof(notation));
+
+    char request[512];
+    snprintf(request, sizeof(request),
+             "{\"position\":\"%s\",\"notation\":\"%s\"}",
+             VARIANT.startFen, notation);
+
+    char *json = engineApplyMove(request);
+    TEST_ASSERT_NOT_NULL(json);
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"sideToMove\""));
+    TEST_ASSERT_NULL(strstr(json, "\"error\""));
+    free(json);
+}
+
+static void test_json_rejects_illegal_move(void) {
+    char *json = engineApplyMove("{\"position\":\"\",\"notation\":\"a1a1\"}");
+    TEST_ASSERT_NOT_NULL(json);
+    TEST_ASSERT_NOT_NULL(strstr(json, "illegal-or-unknown-move"));
+    free(json);
+}
+
+static void test_json_analyze(void) {
+    char request[512];
+    snprintf(request, sizeof(request),
+             "{\"position\":\"%s\",\"depth\":1}", VARIANT.startFen);
+
+    char *json = engineAnalyze(request);
+    TEST_ASSERT_NOT_NULL(json);
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"completedDepth\":1"));
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"evaluationCentipawns\""));
+    free(json);
+}
+
 int main(void) {
     engineInit();
 
@@ -272,6 +326,10 @@ int main(void) {
     RUN_TEST(test_checkmate_and_stalemate);
     RUN_TEST(test_mirror_perft);
     RUN_TEST(test_perft_start);
+    RUN_TEST(test_json_legal_moves);
+    RUN_TEST(test_json_apply_move);
+    RUN_TEST(test_json_rejects_illegal_move);
+    RUN_TEST(test_json_analyze);
 
     engineShutdown();
     return UNITY_END();
