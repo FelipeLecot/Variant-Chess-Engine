@@ -183,6 +183,22 @@ The short version:
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the details and
 [`docs/ADDING_A_VARIANT.md`](docs/ADDING_A_VARIANT.md) for the extension procedure.
 
+## Cursed Chess site integration
+
+This repository publishes the engine binaries; it does not deploy the website.
+`cursedchess.com` is built from the separate `cursed-chess` repository. A new
+mode appears there only after:
+
+1. this repository is released and tagged;
+2. `cursed-chess/apps/engines/variant` is bumped to that tag;
+3. the site's API variant enum/router and start FENs include the mode;
+4. the web variant switch, square-board parser, piece artwork and routes include it;
+5. puzzle pools are seeded for the mode;
+6. the engine service is added to compose/ECR/Helm and deployed.
+
+Until those steps happen, a mode is available from `bin/engine-<variant>` and
+from this repository's WASM/JSON artifacts, but not from the live site.
+
 ## Engine limits
 
 - single-threaded search, no pondering, no opening book, no endgame tablebases
