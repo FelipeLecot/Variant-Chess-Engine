@@ -75,9 +75,25 @@ int promotionTypeFromLetter(char letter) {
 void moveToUci(const Move *move, char *out, size_t outSize) {
     if (outSize == 0) return;
 
-    char from[8], to[8];
-    squareToName(move->from, from, sizeof(from));
+    char to[8];
     squareToName(move->to, to, sizeof(to));
+
+    if (move->flags & MOVE_DROP) {
+        char letter = pieceSpec(move->piece)->letter;
+        snprintf(out, outSize, "%c@%s", (char)tolower((unsigned char)letter), to);
+        return;
+    }
+
+    char from[8];
+    squareToName(move->from, from, sizeof(from));
+
+    if (VARIANT.rules.startMode == START_CHESS960 && (move->flags & MOVE_CASTLE)
+        && move->castleRookFrom != SQUARE_EMPTY) {
+        char rook[8];
+        squareToName(move->castleRookFrom, rook, sizeof(rook));
+        snprintf(out, outSize, "%s%s", from, rook);
+        return;
+    }
 
     if (move->promotion != PIECE_NONE) {
         snprintf(out, outSize, "%s%s%c", from, to,
@@ -101,6 +117,35 @@ bool parseUciMove(const Board *board, const char *text, Move *out) {
     }
     normalized[n] = '\0';
 
+    /* Drop / reserve entry: <piece-letter>@<square>, for example f@e1. */
+    if (normalized[0] && normalized[1] == '@') {
+        int dropType = -1;
+        for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+            if (pieceSpec(type)->present
+                && (char)tolower((unsigned char)pieceSpec(type)->letter) == normalized[0]) {
+                dropType = type;
+                break;
+            }
+        }
+        if (dropType < 0) return false;
+
+        int consumed = 0;
+        int to = nameToSquareN(normalized + 2, &consumed);
+        if (to == SQ_NONE || normalized[2 + consumed] != '\0') return false;
+
+        Board copy = *board;
+        Move legal[MAX_MOVES];
+        int count = generateLegalMoves(&copy, legal, MAX_MOVES);
+        for (int i = 0; i < count; i++) {
+            if ((legal[i].flags & MOVE_DROP) && legal[i].piece == dropType
+                && legal[i].to == to) {
+                *out = legal[i];
+                return true;
+            }
+        }
+        return false;
+    }
+
     int fromLen = 0, toLen = 0;
     int from = nameToSquareN(normalized, &fromLen);
     if (from == SQ_NONE) return false;
@@ -118,6 +163,19 @@ bool parseUciMove(const Board *board, const char *text, Move *out) {
     Board copy = *board;
     Move legal[MAX_MOVES];
     int count = generateLegalMoves(&copy, legal, MAX_MOVES);
+
+    /* Chess960 UCI uses king-takes-rook notation for castling; prefer it when
+     * the destination is the castling rook. Also prefer the castling move when
+     * a king destination such as c1 could be either a normal step or a castle. */
+    if (VARIANT.rules.startMode == START_CHESS960) {
+        for (int i = 0; i < count; i++) {
+            if (!(legal[i].flags & MOVE_CASTLE) || legal[i].from != from) continue;
+            if (legal[i].to == to || legal[i].castleRookFrom == to) {
+                *out = legal[i];
+                return true;
+            }
+        }
+    }
 
     int queenFallback = -1;
     for (int i = 0; i < count; i++) {

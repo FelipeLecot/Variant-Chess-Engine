@@ -47,4 +47,10 @@ Bitboard riderAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy);
  * one screen, in every direction selected by mask. */
 Bitboard cannonAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy);
 
+/* Grasshopper: jump over exactly one piece and land on the next square. */
+Bitboard grasshopperAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy);
+
+/* Nightrider: repeat one leaper delta until the edge or a blocker. */
+Bitboard nightriderAttacks(int leapGroup, int sq, Bitboard occupancy);
+
 #endif

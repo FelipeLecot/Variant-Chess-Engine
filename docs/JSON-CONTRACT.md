@@ -4,7 +4,7 @@ The native server (`make server`) and the WASM build expose the same JSON-in /
 JSON-out operations from `src/engine_ops.c`. One implementation, two transports.
 
 All fields are camelCase. HTTP rejections stay `200`; the body carries an `error`
-field. The variant is fixed per binary (`VARIANT=six` or `VARIANT=shako`).
+field. The variant is fixed per binary (`VARIANT=six`, `VARIANT=horde`, `VARIANT=all`, ...).
 
 ## Position string
 
@@ -19,9 +19,19 @@ Examples:
 ```
 rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1
 c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
+rnbqkalz/pppppppp/fhgimjwx/2doce2/2DOCE2/FHGIMJWX/PPPPPPPP/RNBQKALZ w - - 0 1
 ```
 
-An empty or missing `position` falls back to the variant's start position.
+An empty or missing `position` falls back to the variant start. `chess960` and
+`reallybadchess` generate a fresh start position each time, so callers that need a
+reproducible game must store the returned FEN and send it on later requests.
+
+Variant state can be appended as a seventh token:
+
+```
+;checks=20          three-check counters
+;fh=1111;lm=0,0     Falcon-Hunter reserves and lost major counts
+```
 
 ## Move notation
 
@@ -29,6 +39,9 @@ Long algebraic: `<from><to>[promotion]`.
 
 Promotion suffixes: `q` queen, `r` rook, `b` bishop, `n` knight, `c` cannon,
 `e` elephant. A bare promotion move auto-queens.
+
+Reserve entries use `<piece>@<square>`, for example `f@e1` or `h@d8`.
+Chess960 castling may be written as king-takes-rook, for example `b1a1`.
 
 ## `GET /health` and `GET /ready`
 
@@ -56,10 +69,12 @@ Response:
 }
 ```
 
-- `gameOver`: `null`, `"checkmate"`, `"stalemate"`, or `"draw"`.
+- `gameOver`: `null`, `"checkmate"`, `"stalemate"`, `"draw"`, or `"win"`.
+  `"win"` is used for Horde/Dunsany elimination, King of the Hill and
+  three-check finishes.
 - `winner`: `"white"`, `"black"`, or `null`.
 - `inCheck`: informational; it never gates move legality.
-- `generatedBy`: `variant-engine-six` or `variant-engine-shako`.
+- `generatedBy`: `variant-engine-<VARIANT_ID>`.
 
 ## `POST /apply-move`
 
@@ -104,7 +119,8 @@ Request:
 { "position": "<fen>", "depth": 5, "maxTimeMs": 5000 }
 ```
 
-- `depth` defaults to 5 and is clamped to `[1, 64]`.
+- `depth` defaults to the variant profile's depth (5 for standard, 3 for ALL)
+  and is clamped to `[1, 64]`.
 - `maxTimeMs` is optional; `0` or omitted means no fixed budget.
 
 Response:

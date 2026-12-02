@@ -70,6 +70,7 @@ static void cmdPosition(char *args) {
 static void cmdGo(char *args) {
     SearchLimits limits;
     memset(&limits, 0, sizeof(limits));
+    limits.depth = VARIANT.rules.defaultDepth ? VARIANT.rules.defaultDepth : 6;
 
     char *save = NULL;
     for (char *token = strtok_r(args, " ", &save);

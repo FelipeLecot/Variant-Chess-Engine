@@ -19,4 +19,8 @@ uint64_t zobSideKey(void);
 uint64_t zobCastlingKey(int mask);
 uint64_t zobEpKey(int sq);
 
+/* Auxiliary state that is not encoded by the piece placement: three-check
+ * counters, Falcon-Hunter reserves, and Chess960 castling origins. */
+uint64_t zobStateKey(const Board *board);
+
 #endif

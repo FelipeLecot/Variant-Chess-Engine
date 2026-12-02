@@ -26,6 +26,20 @@ enum PieceType {
     PIECE_KING,
     PIECE_CANNON,
     PIECE_ELEPHANT,
+    /* Extended pieces used by the 8x8 fairy variants. */
+    PIECE_BEROLINA,
+    PIECE_FALCON,
+    PIECE_HUNTER,
+    PIECE_CHANCELLOR,
+    PIECE_ARCHBISHOP,
+    PIECE_AMAZON,
+    PIECE_GRASSHOPPER,
+    PIECE_NIGHTRIDER,
+    PIECE_CAMEL,
+    PIECE_ZEBRA,
+    PIECE_WAZIR,
+    PIECE_FERZ,
+    PIECE_COMMONER,
     PIECE_TYPE_COUNT
 };
 
@@ -48,7 +62,8 @@ enum MoveFlag {
     MOVE_ENPASSANT   = 1 << 1,
     MOVE_CASTLE      = 1 << 2,
     MOVE_DOUBLE_PUSH = 1 << 3,
-    MOVE_PROMOTION   = 1 << 4
+    MOVE_PROMOTION   = 1 << 4,
+    MOVE_DROP        = 1 << 5
 };
 
 typedef struct {
@@ -58,11 +73,13 @@ typedef struct {
     uint8_t captured;  /* captured piece type, or PIECE_NONE */
     uint8_t promotion; /* promoted piece type, or PIECE_NONE */
     uint8_t flags;
+    uint8_t castleSide; /* 0 = kingside, 1 = queenside, for MOVE_CASTLE */
+    uint8_t castleRookFrom; /* castling rook origin, for 960 notation */
     int score;         /* search move-ordering score */
 } Move;
 
 typedef struct {
-    /* Mailbox: 0..15 = color * PIECE_TYPE_COUNT + type, SQUARE_EMPTY = empty. */
+    /* Mailbox: color * PIECE_TYPE_COUNT + type, or SQUARE_EMPTY. */
     uint8_t squares[NUM_SQUARES];
 
     Bitboard pieces[2][PIECE_TYPE_COUNT];
@@ -73,9 +90,22 @@ typedef struct {
     uint8_t turn;      /* WHITE or BLACK */
     uint8_t castling;  /* CASTLE_* bit mask */
     int8_t epSquare;   /* en-passant target square, or SQ_NONE */
+    int8_t epVictimSquare; /* pawn captured by en passant, or SQ_NONE */
     uint16_t halfmoves;
     uint16_t fullmoves;
     int8_t kingSquare[2];
+
+    /* Chess960 castling origins. Fixed variants fill these from CastlingRules;
+     * Chess960 positions fill them from the actual king/rook files. */
+    int8_t castlingKingHome[2];
+    int8_t castlingRookHome[2][2];
+
+    /* Three-check counters. */
+    uint8_t checkCount[2];
+
+    /* Falcon-Hunter reserve state: [color][0 = falcon, 1 = hunter]. */
+    uint8_t fairyInHand[2][2];
+    uint8_t lostMajors[2];
 } Board;
 
 enum GameResult {

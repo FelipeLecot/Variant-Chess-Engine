@@ -123,7 +123,6 @@ static int quiescence(Board board, int qply, int alpha, int beta,
     ctx->nodes++;
     if (checkTime(ctx)) return 0;
 
-    if (!kingPresent(&board, board.turn)) return -MATE_SCORE;
     if (board.halfmoves >= 100) return 0;
 
     bool inCheckNow = inCheck(&board, board.turn);
@@ -166,7 +165,6 @@ static int negamax(Board board, int depth, int ply, int alpha, int beta,
     ctx->nodes++;
     if (checkTime(ctx)) return 0;
 
-    if (!kingPresent(&board, board.turn)) return -MATE_SCORE + ply;
     if (board.halfmoves >= 100) return 0;
 
     /* Repetition inside the search line is a draw. Checking only every other
@@ -193,8 +191,12 @@ static int negamax(Board board, int depth, int ply, int alpha, int beta,
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(&board, moves, MAX_MOVES);
 
-    if (count == 0)
-        return inCheck(&board, board.turn) ? -MATE_SCORE + ply : 0;
+    int status = gameStatus(&board, count);
+    if (status != GAME_ON) {
+        if (status == GAME_DRAW) return 0;
+        bool moverWins = (status == WHITE_WIN) == (board.turn == WHITE);
+        return moverWins ? MATE_SCORE - ply : -MATE_SCORE + ply;
+    }
 
     orderMoves(ctx, &board, moves, count, haveEntry ? &entry.best : NULL, ply);
 

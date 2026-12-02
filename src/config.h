@@ -21,8 +21,76 @@
 #define VARIANT_ID   "shako"
 #define BOARD_FILES  10
 #define BOARD_RANKS  10
+#elif defined(VARIANT_HORDE)
+#define VARIANT_ID   "horde"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_DUNSANY)
+#define VARIANT_ID   "dunsany"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_BEROLINA)
+#define VARIANT_ID   "berolina"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_FALCONHUNTER)
+#define VARIANT_ID   "falconhunter"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_CHESS960)
+#define VARIANT_ID   "chess960"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_REALLYBADCHESS)
+#define VARIANT_ID   "reallybadchess"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_KINGOFTHEHILL)
+#define VARIANT_ID   "kingofthehill"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_THREECHECK)
+#define VARIANT_ID   "threecheck"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ALL)
+#define VARIANT_ID   "all"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_GRASSHOPPER)
+#define VARIANT_ID   "grasshopper"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_CHANCELLOR)
+#define VARIANT_ID   "chancellor"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ARCHBISHOP)
+#define VARIANT_ID   "archbishop"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_AMAZON)
+#define VARIANT_ID   "amazon"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_NIGHTRIDER)
+#define VARIANT_ID   "nightrider"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_CAMEL)
+#define VARIANT_ID   "camel"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ZEBRA)
+#define VARIANT_ID   "zebra"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_CANNON)
+#define VARIANT_ID   "cannon"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
 #else
-#error "Select a variant: -DVARIANT_SIX or -DVARIANT_SHAKO (make VARIANT=...)"
+#error "Select a variant with -DVARIANT_<NAME> (make VARIANT=...)"
 #endif
 
 #define NUM_SQUARES (BOARD_FILES * BOARD_RANKS)

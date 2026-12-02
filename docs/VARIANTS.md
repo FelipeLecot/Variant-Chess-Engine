@@ -150,3 +150,148 @@ The engine treats these as draws:
 
 Cannons are deliberately excluded from that shortcut: a cannon needs a screen, so its
 endgame value is not comparable to a bishop's.
+
+---
+
+# 8x8 flat variants
+
+These modes use an 8x8 board and the shared `src/variants/common8.h` geometry. Each
+still owns one `src/variants/<name>/variant.c` and one build entry.
+
+## Extended FEN letters
+
+| Letter | Piece | Movement |
+| --- | --- | --- |
+| `P` | pawn | push, double-step, diagonal capture, en passant |
+| `N` | knight | (1,2) leaper |
+| `B` | bishop | diagonal rider |
+| `R` | rook | orthogonal rider |
+| `Q` | queen | bishop + rook |
+| `K` | king | one-step leaper |
+| `C` | cannon | rook-like quiet moves, capture over one screen |
+| `E` | elephant | fers + alfil leaper |
+| `D` | Berolina pawn | diagonal push, straight capture |
+| `F` | falcon | forward bishop, backward rook |
+| `H` | hunter | forward rook, backward bishop |
+| `L` | chancellor | rook + knight |
+| `A` | archbishop | bishop + knight |
+| `Z` | amazon | queen + knight |
+| `G` | grasshopper | jump one piece, land immediately beyond |
+| `I` | nightrider | repeated knight leaps in a line |
+| `M` | camel | (1,3) leaper |
+| `J` | zebra | (2,3) leaper |
+| `W` | wazir | one orthogonal step |
+| `X` | ferz | one diagonal step |
+| `O` | commoner | one step in any direction, not royal |
+
+## Extended FEN fields
+
+Variant state is appended after the six standard fields as a seventh token:
+
+```text
+;checks=20          three-check counters: white, black
+;fh=1111;lm=0,0     Falcon-Hunter in hand (Wf, Wh, Bf, Bh) and lost majors
+```
+
+## Move notation
+
+Long algebraic: `<from><to>[promotion]`. Reserve entries use
+`<piece>@<square>`, for example `f@e1` for a falcon and `h@d8` for a hunter.
+Chess960 castling may be written as king-takes-rook, for example `b1a1`.
+
+## `horde`
+
+```text
+rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1
+```
+
+White has 36 pawns and no king. Black has the normal army. White wins by
+checkmate; Black wins by capturing every white pawn. A kingless side with no
+legal moves loses rather than stalemating.
+
+## `dunsany`
+
+```text
+rnbqkbnr/pppppppp/8/8/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP b kq - 0 1
+```
+
+White has 32 pawns and no king. Black moves first and wins by capturing every
+pawn. Only Black pawns may double-step.
+
+## `berolina`
+
+```text
+rnbqkbnr/dddddddd/8/8/8/8/DDDDDDDD/RNBQKBNR w KQkq - 0 1
+```
+
+Berolina pawns push diagonally and capture straight forward. A double diagonal
+push is allowed from the start rank. En passant is supported; on a mixed board,
+only same-kind pawns can capture each other en passant.
+
+## `falconhunter`
+
+```text
+rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 ;fh=1111;lm=0,0
+```
+
+Falcon moves forward as a bishop and backward as a rook. Hunter moves forward as
+a rook and backward as a bishop. Neither moves along a rank.
+
+Both fairy pieces start in reserve. After losing a queen, rook, bishop, or
+knight, a player may enter one on an empty home-rank square. After a second such
+loss, the remaining fairy may enter. Entries are written `f@e1` / `h@e1`.
+
+## `chess960`
+
+A legal random back rank is generated at game start: bishops on opposite
+colors, king between the rooks. Castling origins are stored per position, and
+FEN uses Shredder file letters such as `HAha`. The king may move zero or more
+squares; the rook may cross the king's path. UCI output uses king-takes-rook
+notation for castling.
+
+## `reallybadchess`
+
+Each side gets a random back rank built from a pool of pawns, knights, bishops,
+rooks, and queens, plus exactly one king. Standard pawns remain on rank 2/7.
+The generated position is checked so neither king starts in check.
+
+## `kingofthehill`
+
+Standard chess, but a king reaching d4, e4, d5, or e5 wins immediately.
+
+## `threecheck`
+
+Standard chess, but the first player to give three checks wins. Check counters
+are stored in the FEN extension.
+
+## `all`
+
+```text
+rnbqkalz/pppppppp/fhgimjwx/2doce2/2DOCE2/FHGIMJWX/PPPPPPPP/RNBQKALZ w - - 0 1
+```
+
+A fixed showcase position containing every supported piece kind on both sides.
+The same binary accepts arbitrary mixed FENs with any subset of the extended
+letters, so it is the "ALL engine" path for custom boards.
+
+## Piece showcase modes
+
+- `grasshopper`: knights replaced by grasshoppers (`G`).
+- `chancellor`: queen replaced by a chancellor (`L`).
+- `archbishop`: queen replaced by an archbishop (`A`).
+- `amazon`: queen replaced by an amazon (`Z`).
+- `nightrider`: knights replaced by nightriders (`I`).
+- `camel`: knights replaced by camels (`M`).
+- `zebra`: knights replaced by zebras (`J`).
+- `cannon`: rooks replaced by cannons (`C`).
+
+## Castling styles
+
+`CastlingRules.style` selects the rule:
+
+- `CASTLE_STYLE_CLASSIC`: the king moves two squares toward the rook; the rook
+  lands on the square the king crossed. Used by standard 8x8, Horde, Dunsany,
+  the showcase modes, and Shako.
+- `CASTLE_STYLE_CHESS960`: the king ends on the g-file or c-file; the rook ends
+  on the f-file or d-file. The origins come from `Board.castlingKingHome` and
+  `Board.castlingRookHome`.
