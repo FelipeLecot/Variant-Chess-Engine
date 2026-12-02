@@ -19,8 +19,12 @@ jobs:
 
       - name: Smoke-test the binaries
         run: |
-          ./bin/engine-six --version
-          ./bin/engine-shako --version
+          for v in six shako horde dunsany berolina falconhunter chess960 \
+                   reallybadchess kingofthehill threecheck all grasshopper \
+                   chancellor archbishop amazon nightrider camel zebra cannon; do
+            ./bin/engine-$v --version
+            ./bin/engine-$v perft 1
+          done
           ./bin/engine-six bench
           ./bin/engine-shako bench
 

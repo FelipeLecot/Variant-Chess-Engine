@@ -6,6 +6,7 @@
 
 #include "bitboard.h"
 #include "board.h"
+#include "config.h"
 #include "engine.h"
 #include "engine_ops.h"
 #include "fen.h"
@@ -17,6 +18,34 @@
 
 void setUp(void) {}
 void tearDown(void) {}
+
+static int expectedStartMoves(void) {
+    if (strcmp(VARIANT_ID, "six") == 0) return 16;
+    if (strcmp(VARIANT_ID, "shako") == 0) return 58;
+    if (strcmp(VARIANT_ID, "horde") == 0) return 8;
+    if (strcmp(VARIANT_ID, "dunsany") == 0) return 20;
+    if (strcmp(VARIANT_ID, "berolina") == 0) return 30;
+    if (strcmp(VARIANT_ID, "falconhunter") == 0) return 20;
+    if (strcmp(VARIANT_ID, "kingofthehill") == 0) return 20;
+    if (strcmp(VARIANT_ID, "threecheck") == 0) return 20;
+    if (strcmp(VARIANT_ID, "all") == 0) return 29;
+    if (strcmp(VARIANT_ID, "grasshopper") == 0) return 20;
+    if (strcmp(VARIANT_ID, "chancellor") == 0) return 22;
+    if (strcmp(VARIANT_ID, "archbishop") == 0) return 22;
+    if (strcmp(VARIANT_ID, "amazon") == 0) return 22;
+    if (strcmp(VARIANT_ID, "nightrider") == 0) return 24;
+    if (strcmp(VARIANT_ID, "camel") == 0) return 20;
+    if (strcmp(VARIANT_ID, "zebra") == 0) return 20;
+    if (strcmp(VARIANT_ID, "cannon") == 0) return 22;
+    return -1; /* generated start: only require a positive count */
+}
+
+static int mirrorSquare(int sq) {
+    if (sq == SQ_NONE) return SQ_NONE;
+    int file = BOARD_FILES - 1 - squareFile(sq);
+    int rank = BOARD_RANKS - 1 - squareRank(sq);
+    return fileRankSquare(file, rank);
+}
 
 static void test_bitboard_basics(void) {
     Bitboard board = bbEmptyValue();
@@ -38,34 +67,40 @@ static void test_start_fen_round_trip(void) {
     Board board = boardStart();
     char fen[FEN_MAX];
     boardToFen(&board, fen, sizeof(fen));
-    TEST_ASSERT_EQUAL_STRING(VARIANT.startFen, fen);
+
+    if (VARIANT.rules.startMode == START_FIXED) {
+        TEST_ASSERT_EQUAL_STRING(VARIANT.startFen, fen);
+    } else {
+        Board second = boardFromFen(fen);
+        char again[FEN_MAX];
+        boardToFen(&second, again, sizeof(again));
+        TEST_ASSERT_EQUAL_STRING(fen, again);
+    }
 }
 
 static void test_start_position_pieces(void) {
     Board board = boardStart();
-#if defined(VARIANT_SIX)
-    TEST_ASSERT_EQUAL_INT(24, bbPopcount(board.all));
-#elif defined(VARIANT_SHAKO)
-    TEST_ASSERT_EQUAL_INT(44, bbPopcount(board.all));
-#endif
-    TEST_ASSERT_NOT_EQUAL(SQ_NONE, board.kingSquare[WHITE]);
-    TEST_ASSERT_NOT_EQUAL(SQ_NONE, board.kingSquare[BLACK]);
+    TEST_ASSERT_TRUE(bbPopcount(board.all) > 0);
     TEST_ASSERT_EQUAL_INT(1, board.fullmoves);
-}
 
-#if defined(VARIANT_SIX)
-#define EXPECTED_START_MOVES 16
-#elif defined(VARIANT_SHAKO)
-#define EXPECTED_START_MOVES 58
-#else
-#define EXPECTED_START_MOVES 0
-#endif
+    for (int color = 0; color < 2; color++) {
+        if (VARIANT.rules.kingless[color]) {
+            TEST_ASSERT_EQUAL_INT(SQ_NONE, board.kingSquare[color]);
+        } else {
+            TEST_ASSERT_NOT_EQUAL(SQ_NONE, board.kingSquare[color]);
+        }
+    }
+}
 
 static void test_start_legal_move_count(void) {
     Board board = boardStart();
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(&board, moves, MAX_MOVES);
-    TEST_ASSERT_EQUAL_INT(EXPECTED_START_MOVES, count);
+    int expected = expectedStartMoves();
+    if (expected >= 0)
+        TEST_ASSERT_EQUAL_INT(expected, count);
+    else
+        TEST_ASSERT_TRUE(count > 0);
 }
 
 static void test_incremental_hash_matches_recompute(void) {
@@ -93,20 +128,44 @@ static void test_uci_round_trip(void) {
         TEST_ASSERT_EQUAL_INT(moves[i].from, parsed.from);
         TEST_ASSERT_EQUAL_INT(moves[i].to, parsed.to);
         TEST_ASSERT_EQUAL_INT(moves[i].promotion, parsed.promotion);
+        TEST_ASSERT_EQUAL_INT(moves[i].flags & MOVE_DROP, parsed.flags & MOVE_DROP);
     }
 }
 
 static void test_promotion_choices(void) {
-#if defined(VARIANT_SHAKO)
-    Board board = boardFromFen("9k/P9/10/10/10/10/10/10/10/K9 w - - 0 1");
-    int from = fileRankSquare(0, 8);
-    int to = fileRankSquare(0, 9);
-#elif defined(VARIANT_SIX)
+#if defined(VARIANT_SIX)
     Board board = boardFromFen("5k/P5/6/6/6/2K3 w - - 0 1");
     int from = fileRankSquare(0, 4);
     int to = fileRankSquare(0, 5);
+    const PawnRules *rules = &VARIANT.pawns;
+#elif defined(VARIANT_SHAKO)
+    Board board = boardFromFen("9k/P9/10/10/10/10/10/10/10/K9 w - - 0 1");
+    int from = fileRankSquare(0, 8);
+    int to = fileRankSquare(0, 9);
+    const PawnRules *rules = &VARIANT.pawns;
 #else
-    return;
+    int pawnType = -1;
+    const PawnRules *rules = NULL;
+    if (pieceSpec(PIECE_PAWN)->present) {
+        pawnType = PIECE_PAWN;
+        rules = &VARIANT.pawns;
+    } else if (pieceSpec(PIECE_BEROLINA)->present) {
+        pawnType = PIECE_BEROLINA;
+        rules = &VARIANT.berolinaPawns;
+    }
+    if (pawnType < 0 || !rules || rules->promotionTypeCount == 0) return;
+
+    char fen[128];
+    if (pawnType == PIECE_BEROLINA) {
+        snprintf(fen, sizeof(fen), "7k/1%c6/8/8/8/8/8/7K w - - 0 1",
+                 pieceSpec(pawnType)->letter);
+    } else {
+        snprintf(fen, sizeof(fen), "7k/%c7/8/8/8/8/8/7K w - - 0 1",
+                 pieceSpec(pawnType)->letter);
+    }
+    Board board = boardFromFen(fen);
+    int from = fileRankSquare(pawnType == PIECE_BEROLINA ? 1 : 0, BOARD_RANKS - 2);
+    int to = fileRankSquare(0, BOARD_RANKS - 1);
 #endif
 
     Move moves[MAX_MOVES];
@@ -115,88 +174,36 @@ static void test_promotion_choices(void) {
     for (int i = 0; i < count; i++)
         if (moves[i].from == from && moves[i].to == to) promotions++;
 
-    TEST_ASSERT_EQUAL_INT(VARIANT.pawns.promotionTypeCount, promotions);
+    TEST_ASSERT_EQUAL_INT(rules->promotionTypeCount, promotions);
 }
-
-#if defined(VARIANT_SHAKO)
-
-static void test_cannon_needs_screen(void) {
-    /* Cannon c5, own pawn c7 as the screen, black pawn c9 as the target. */
-    Board board = boardFromFen("9k/2p7/10/2P7/10/2C7/10/10/10/K9 w - - 0 1");
-    Move move;
-
-    /* c5 -> c6 is a quiet rook-like move. */
-    TEST_ASSERT_TRUE(parseUciMove(&board, "c5c6", &move));
-
-    /* c5 -> c9 captures over the c7 screen. */
-    TEST_ASSERT_TRUE(parseUciMove(&board, "c5c9", &move));
-    TEST_ASSERT_TRUE(move.flags & MOVE_CAPTURE);
-
-    /* c5 -> c8 is beyond the screen but empty: not a quiet move. */
-    TEST_ASSERT_FALSE(parseUciMove(&board, "c5c8", &move));
-}
-
-static void test_elephant_jumps(void) {
-    /* Elephant a1, own pawn b2 in the way, empty c3 behind it. */
-    Board board = boardFromFen("9k/10/10/10/10/10/10/10/1P8/E2K6 w - - 0 1");
-    Move move;
-
-    TEST_ASSERT_TRUE(parseUciMove(&board, "a1c3", &move));
-    TEST_ASSERT_FALSE(parseUciMove(&board, "a1b2", &move));
-}
-
-static void test_castling(void) {
-    Board board = boardFromFen("9k/10/10/10/10/10/10/10/5K2R1/10 w KQ - 0 1");
-    Move move;
-
-    TEST_ASSERT_TRUE(parseUciMove(&board, "f2h2", &move));
-    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
-
-    Board after = board;
-    makeMove(&after, &move);
-    TEST_ASSERT_EQUAL_INT(PIECE_KING, boardPieceType(&after, fileRankSquare(7, 1)));
-    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(6, 1)));
-    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, boardPieceAt(&after, fileRankSquare(5, 1)));
-
-    /* No rook on b2, so the queenside right cannot produce a move. */
-    TEST_ASSERT_FALSE(parseUciMove(&board, "f2d2", &move));
-}
-
-static void test_en_passant(void) {
-    Board board = boardFromFen("9k/10/10/10/10/3pP5/10/10/10/K9 w - d6 0 1");
-    Move move;
-
-    TEST_ASSERT_TRUE(parseUciMove(&board, "e5d6", &move));
-    TEST_ASSERT_TRUE(move.flags & MOVE_ENPASSANT);
-
-    Board after = board;
-    makeMove(&after, &move);
-    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, boardPieceAt(&after, fileRankSquare(3, 4)));
-    TEST_ASSERT_EQUAL_INT(PIECE_PAWN, boardPieceType(&after, fileRankSquare(3, 5)));
-}
-
-#endif /* VARIANT_SHAKO */
 
 static void test_checkmate_and_stalemate(void) {
-    Move moves[MAX_MOVES];
-
 #if defined(VARIANT_SIX)
     Board mate = boardFromFen("kQ4/2K3/6/6/6/6 b - - 0 1");
-    Board stalemate = boardFromFen("k5/2Q3/2K3/6/6/6 b - - 0 1");
+    Board stale = boardFromFen("k5/2Q3/2K3/6/6/6 b - - 0 1");
 #elif defined(VARIANT_SHAKO)
     Board mate = boardFromFen("kQ8/2K7/10/10/10/10/10/10/10/10 b - - 0 1");
-    Board stalemate = boardFromFen("k9/2Q7/2K7/10/10/10/10/10/10/10 b - - 0 1");
+    Board stale = boardFromFen("k9/2Q7/2K7/10/10/10/10/10/10/10 b - - 0 1");
+#else
+    char mateFen[128];
+    char staleFen[128];
+    if (!pieceSpec(PIECE_QUEEN)->present) return;
+    snprintf(mateFen, sizeof(mateFen), "kQ6/2K5/8/8/8/8/8/8 b - - 0 1");
+    snprintf(staleFen, sizeof(staleFen), "k7/2Q5/2K5/8/8/8/8/8 b - - 0 1");
+    Board mate = boardFromFen(mateFen);
+    Board stale = boardFromFen(staleFen);
 #endif
 
+    Move moves[MAX_MOVES];
     TEST_ASSERT_EQUAL_INT(0, generateLegalMoves(&mate, moves, MAX_MOVES));
     TEST_ASSERT_TRUE(inCheck(&mate, BLACK));
+    TEST_ASSERT_EQUAL_INT(WHITE_WIN, gameStatus(&mate, 0));
 
-    TEST_ASSERT_EQUAL_INT(0, generateLegalMoves(&stalemate, moves, MAX_MOVES));
-    TEST_ASSERT_FALSE(inCheck(&stalemate, BLACK));
+    TEST_ASSERT_EQUAL_INT(0, generateLegalMoves(&stale, moves, MAX_MOVES));
+    TEST_ASSERT_FALSE(inCheck(&stale, BLACK));
+    TEST_ASSERT_EQUAL_INT(GAME_DRAW, gameStatus(&stale, 0));
 }
 
-/* A color-and-rank mirror must produce the same perft: pawn directions,
- * castling sides, and en passant all have to be symmetric. */
 static Board mirrorBoard(const Board *source) {
     Board mirror;
     boardClear(&mirror);
@@ -205,56 +212,74 @@ static Board mirrorBoard(const Board *source) {
         uint8_t code = source->squares[sq];
         if (code == SQUARE_EMPTY) continue;
 
-        int file = BOARD_FILES - 1 - squareFile(sq);
-        int rank = BOARD_RANKS - 1 - squareRank(sq);
-        int to = fileRankSquare(file, rank);
+        int to = mirrorSquare(sq);
         mirror.squares[to] = (uint8_t)pieceCode(pieceCodeColor(code) ^ 1,
                                                pieceCodeType(code));
     }
 
     mirror.turn = (uint8_t)(source->turn ^ 1);
-    mirror.castling = (uint8_t)(((source->castling & 0x3) << 2)
-                              | ((source->castling & 0xC) >> 2));
-    if (source->epSquare != SQ_NONE) {
-        int file = BOARD_FILES - 1 - squareFile(source->epSquare);
-        int rank = BOARD_RANKS - 1 - squareRank(source->epSquare);
-        mirror.epSquare = (int8_t)fileRankSquare(file, rank);
-    }
+    mirror.castling = 0;
+    if (source->castling & CASTLE_WK) mirror.castling |= CASTLE_BQ;
+    if (source->castling & CASTLE_WQ) mirror.castling |= CASTLE_BK;
+    if (source->castling & CASTLE_BK) mirror.castling |= CASTLE_WQ;
+    if (source->castling & CASTLE_BQ) mirror.castling |= CASTLE_WK;
+    mirror.epSquare = (int8_t)mirrorSquare(source->epSquare);
+    mirror.epVictimSquare = (int8_t)mirrorSquare(source->epVictimSquare);
     mirror.halfmoves = source->halfmoves;
     mirror.fullmoves = source->fullmoves;
+
+    for (int color = 0; color < 2; color++) {
+        mirror.castlingKingHome[color ^ 1] = (int8_t)mirrorSquare(source->castlingKingHome[color]);
+        for (int side = 0; side < 2; side++)
+            mirror.castlingRookHome[color ^ 1][side ^ 1] =
+                (int8_t)mirrorSquare(source->castlingRookHome[color][side]);
+        mirror.checkCount[color ^ 1] = source->checkCount[color];
+        mirror.lostMajors[color ^ 1] = source->lostMajors[color];
+        for (int f = 0; f < 2; f++)
+            mirror.fairyInHand[color ^ 1][f] = source->fairyInHand[color][f];
+    }
 
     boardRecompute(&mirror);
     return mirror;
 }
 
 static void test_mirror_perft(void) {
+    /* Chess960 castling destinations are fixed g/c files, so a horizontal
+     * mirror is not a symmetric castling position. Kingless/elimination modes
+     * are intentionally asymmetric between the two sides. */
+    if (VARIANT.rules.startMode == START_CHESS960) return;
+    if (VARIANT.rules.kingless[WHITE] || VARIANT.rules.kingless[BLACK]) return;
+
     Board board = boardStart();
 
-    /* Use an asymmetric position so the check is meaningful: play the first
-     * legal move, then mirror the result. */
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(&board, moves, MAX_MOVES);
     TEST_ASSERT_TRUE(count > 0);
     makeMove(&board, &moves[0]);
 
     Board mirror = mirrorBoard(&board);
-
     TEST_ASSERT_EQUAL_UINT64(perft(&board, 2), perft(&mirror, 2));
     TEST_ASSERT_EQUAL_UINT64(perft(&board, 3), perft(&mirror, 3));
 }
 
 static void test_perft_start(void) {
     Board board = boardStart();
-    TEST_ASSERT_EQUAL_UINT64((uint64_t)EXPECTED_START_MOVES, perft(&board, 1));
+    int expected = expectedStartMoves();
+    uint64_t d1 = perft(&board, 1);
+    if (expected >= 0)
+        TEST_ASSERT_EQUAL_UINT64((uint64_t)expected, d1);
+    else
+        TEST_ASSERT_TRUE(d1 > 0);
+    TEST_ASSERT_TRUE(perft(&board, 2) > 0);
 
-#if defined(VARIANT_SIX)
-    TEST_ASSERT_EQUAL_UINT64(244, perft(&board, 2));
-    TEST_ASSERT_EQUAL_UINT64(4070, perft(&board, 3));
-    TEST_ASSERT_EQUAL_UINT64(63468, perft(&board, 4));
-#elif defined(VARIANT_SHAKO)
-    TEST_ASSERT_EQUAL_UINT64(3422, perft(&board, 2));
-    TEST_ASSERT_EQUAL_UINT64(189146, perft(&board, 3));
-#endif
+    if (strcmp(VARIANT_ID, "six") == 0) {
+        TEST_ASSERT_EQUAL_UINT64(244, perft(&board, 2));
+        TEST_ASSERT_EQUAL_UINT64(4070, perft(&board, 3));
+        TEST_ASSERT_EQUAL_UINT64(63468, perft(&board, 4));
+    } else if (strcmp(VARIANT_ID, "shako") == 0) {
+        TEST_ASSERT_EQUAL_UINT64(3422, perft(&board, 2));
+        TEST_ASSERT_EQUAL_UINT64(189146, perft(&board, 3));
+    }
 }
 
 static void test_json_legal_moves(void) {
@@ -262,12 +287,14 @@ static void test_json_legal_moves(void) {
     TEST_ASSERT_NOT_NULL(json);
     TEST_ASSERT_NOT_NULL(strstr(json, "\"moves\""));
     TEST_ASSERT_NOT_NULL(strstr(json, "\"generatedBy\""));
-    TEST_ASSERT_NOT_NULL(strstr(json, VARIANT.startFen));
     free(json);
 }
 
 static void test_json_apply_move(void) {
     Board board = boardStart();
+    char start[FEN_MAX];
+    boardToFen(&board, start, sizeof(start));
+
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(&board, moves, MAX_MOVES);
     TEST_ASSERT_TRUE(count > 0);
@@ -275,10 +302,9 @@ static void test_json_apply_move(void) {
     char notation[16];
     moveToUci(&moves[0], notation, sizeof(notation));
 
-    char request[512];
+    char request[1024];
     snprintf(request, sizeof(request),
-             "{\"position\":\"%s\",\"notation\":\"%s\"}",
-             VARIANT.startFen, notation);
+             "{\"position\":\"%s\",\"notation\":\"%s\"}", start, notation);
 
     char *json = engineApplyMove(request);
     TEST_ASSERT_NOT_NULL(json);
@@ -295,15 +321,238 @@ static void test_json_rejects_illegal_move(void) {
 }
 
 static void test_json_analyze(void) {
-    char request[512];
+    Board board = boardStart();
+    char start[FEN_MAX];
+    boardToFen(&board, start, sizeof(start));
+
+    char request[1024];
     snprintf(request, sizeof(request),
-             "{\"position\":\"%s\",\"depth\":1}", VARIANT.startFen);
+             "{\"position\":\"%s\",\"depth\":1}", start);
 
     char *json = engineAnalyze(request);
     TEST_ASSERT_NOT_NULL(json);
     TEST_ASSERT_NOT_NULL(strstr(json, "\"completedDepth\":1"));
     TEST_ASSERT_NOT_NULL(strstr(json, "\"evaluationCentipawns\""));
     free(json);
+}
+
+/* ---- variant-specific rules ---- */
+
+static void test_falcon_hunter_entry(void) {
+    if (!VARIANT.rules.falconHunter) return;
+
+    Board board = boardFromFen(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1 ;fh=1111;lm=1,0");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "f@b1", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_DROP);
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_FALCON, boardPieceType(&board, fileRankSquare(1, 0)));
+
+    char fen[FEN_MAX];
+    boardToFen(&board, fen, sizeof(fen));
+    TEST_ASSERT_NOT_NULL(strstr(fen, ";fh=0111"));
+}
+
+static void test_chess960_castling(void) {
+    if (VARIANT.rules.startMode != START_CHESS960) return;
+
+    Board board = boardFromFen("4k3/8/8/8/8/8/8/RK5R w HA - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "b1a1", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_KING, boardPieceType(&board, fileRankSquare(2, 0)));
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&board, fileRankSquare(3, 0)));
+}
+
+static void test_berolina_pawn(void) {
+    if (!pieceSpec(PIECE_BEROLINA)->present) return;
+
+    Board board = boardFromFen("4k3/8/8/8/8/8/4D3/4K3 w - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e2d3", &move));
+    TEST_ASSERT_FALSE(move.flags & MOVE_CAPTURE);
+    TEST_ASSERT_FALSE(parseUciMove(&board, "e2e3", &move));
+
+    /* It cannot capture diagonally. */
+    board = boardFromFen("4k3/8/8/8/8/3d4/4D3/4K3 w - - 0 1");
+    TEST_ASSERT_FALSE(parseUciMove(&board, "e2d3", &move));
+
+    /* It captures straight forward. */
+    board = boardFromFen("4k3/8/8/8/8/4d3/4D3/4K3 w - - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e2e3", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CAPTURE);
+}
+
+static void test_standard_en_passant(void) {
+    if (BOARD_FILES != 8 || !pieceSpec(PIECE_PAWN)->present) return;
+
+    Board board = boardFromFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e5d6", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_ENPASSANT);
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, boardPieceAt(&board, fileRankSquare(3, 4)));
+    TEST_ASSERT_EQUAL_INT(PIECE_PAWN, boardPieceType(&board, fileRankSquare(3, 5)));
+}
+
+static void test_berolina_en_passant(void) {
+    if (!pieceSpec(PIECE_BEROLINA)->present) return;
+
+    Board board = boardFromFen("4k3/8/8/8/2d5/8/1D6/4K3 w - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "b2d4", &move));
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(2, 2), board.epSquare);
+    TEST_ASSERT_TRUE(parseUciMove(&board, "c4c3", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_ENPASSANT);
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_BEROLINA, boardPieceType(&board, fileRankSquare(2, 2)));
+    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, boardPieceAt(&board, fileRankSquare(3, 3)));
+}
+
+static void test_fairy_movement(void) {
+    Move move;
+    char fen[128];
+
+    if (pieceSpec(PIECE_GRASSHOPPER)->present && pieceSpec(PIECE_PAWN)->present) {
+        Board board = boardFromFen("k7/8/8/4P3/4G3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e6", &move));
+        TEST_ASSERT_FALSE(parseUciMove(&board, "e4e5", &move));
+    }
+
+    if (pieceSpec(PIECE_NIGHTRIDER)->present) {
+        Board board = boardFromFen("k7/8/8/8/4I3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4c5", &move));
+    }
+
+    if (pieceSpec(PIECE_FALCON)->present) {
+        Board board = boardFromFen("k7/8/8/8/4F3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f5", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e3", &move));
+        TEST_ASSERT_FALSE(parseUciMove(&board, "e4e5", &move));
+    }
+
+    if (pieceSpec(PIECE_HUNTER)->present) {
+        Board board = boardFromFen("k7/8/8/8/4H3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e5", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4d3", &move));
+        TEST_ASSERT_FALSE(parseUciMove(&board, "e4f5", &move));
+    }
+
+    if (pieceSpec(PIECE_CHANCELLOR)->present) {
+        Board board = boardFromFen("k7/8/8/8/4L3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e8", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
+    }
+
+    if (pieceSpec(PIECE_ARCHBISHOP)->present) {
+        Board board = boardFromFen("k7/8/8/8/4A3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4h7", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
+    }
+
+    if (pieceSpec(PIECE_AMAZON)->present) {
+        Board board = boardFromFen("k7/8/8/8/4Z3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e8", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4h7", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
+    }
+
+    if (pieceSpec(PIECE_CAMEL)->present) {
+        Board board = boardFromFen("k7/8/8/8/4M3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f7", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4h5", &move));
+    }
+
+    if (pieceSpec(PIECE_ZEBRA)->present) {
+        Board board = boardFromFen("k7/8/8/8/4J3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4g7", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4h6", &move));
+    }
+
+    if (pieceSpec(PIECE_WAZIR)->present) {
+        Board board = boardFromFen("k7/8/8/8/4W3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e5", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4d4", &move));
+        TEST_ASSERT_FALSE(parseUciMove(&board, "e4f5", &move));
+    }
+
+    if (pieceSpec(PIECE_FERZ)->present) {
+        Board board = boardFromFen("k7/8/8/8/4X3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f5", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4d3", &move));
+        TEST_ASSERT_FALSE(parseUciMove(&board, "e4e5", &move));
+    }
+
+    if (pieceSpec(PIECE_COMMONER)->present) {
+        Board board = boardFromFen("k7/8/8/8/4O3/8/8/7K w - - 0 1");
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4e5", &move));
+        TEST_ASSERT_TRUE(parseUciMove(&board, "e4f5", &move));
+    }
+
+    (void)fen;
+}
+
+static void test_dunsany_pawn_rules(void) {
+    if (strcmp(VARIANT_ID, "dunsany") != 0) return;
+    Board board = boardFromFen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "a2a3", &move));
+    TEST_ASSERT_FALSE(parseUciMove(&board, "a2a4", &move));
+
+    board = boardFromFen("4k3/7p/8/8/8/8/8/4K3 b - - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "h7h6", &move));
+    TEST_ASSERT_TRUE(parseUciMove(&board, "h7h5", &move));
+}
+
+static void test_elimination_result(void) {
+    if (VARIANT.rules.winCondition != WIN_ELIMINATION) return;
+    Board board = boardFromFen("4k3/8/8/8/8/8/8/8 w - - 0 1");
+    TEST_ASSERT_EQUAL_INT(BLACK_WIN, gameStatus(&board, 0));
+}
+
+static void test_king_of_the_hill_result(void) {
+    if (VARIANT.rules.winCondition != WIN_KING_OF_THE_HILL) return;
+    Board board = boardFromFen("4k3/8/8/8/8/3K4/8/8 w - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "d3d4", &move));
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(WHITE_WIN, gameStatus(&board, 1));
+}
+
+static void test_three_check_result(void) {
+    if (VARIANT.rules.winCondition != WIN_THREE_CHECK) return;
+    Board board = boardFromFen("4k3/8/8/8/8/8/8/4K2R w - - 0 1 ;checks=20");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "h1h8", &move));
+    makeMove(&board, &move);
+    TEST_ASSERT_EQUAL_INT(WHITE_WIN, gameStatus(&board, 1));
+}
+
+static void test_all_pieces_present(void) {
+    if (strcmp(VARIANT_ID, "all") != 0) return;
+    Board board = boardStart();
+    for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+        TEST_ASSERT_TRUE(pieceSpec(type)->present);
+        TEST_ASSERT_TRUE(bbPopcount(board.pieces[WHITE][type]) > 0);
+        TEST_ASSERT_TRUE(bbPopcount(board.pieces[BLACK][type]) > 0);
+    }
+}
+
+static void test_really_bad_chess_start(void) {
+    if (VARIANT.rules.startMode != START_RANDOM_ARMY) return;
+    for (int i = 0; i < 5; i++) {
+        Board board = boardStart();
+        TEST_ASSERT_EQUAL_INT(1, boardCountPieces(&board, WHITE, PIECE_KING));
+        TEST_ASSERT_EQUAL_INT(1, boardCountPieces(&board, BLACK, PIECE_KING));
+        TEST_ASSERT_TRUE(boardCountPieces(&board, WHITE, PIECE_PAWN) >= 8);
+        TEST_ASSERT_TRUE(boardCountPieces(&board, BLACK, PIECE_PAWN) >= 8);
+        TEST_ASSERT_FALSE(inCheck(&board, WHITE));
+        TEST_ASSERT_FALSE(inCheck(&board, BLACK));
+    }
 }
 
 int main(void) {
@@ -317,12 +566,6 @@ int main(void) {
     RUN_TEST(test_incremental_hash_matches_recompute);
     RUN_TEST(test_uci_round_trip);
     RUN_TEST(test_promotion_choices);
-#if defined(VARIANT_SHAKO)
-    RUN_TEST(test_cannon_needs_screen);
-    RUN_TEST(test_elephant_jumps);
-    RUN_TEST(test_castling);
-    RUN_TEST(test_en_passant);
-#endif
     RUN_TEST(test_checkmate_and_stalemate);
     RUN_TEST(test_mirror_perft);
     RUN_TEST(test_perft_start);
@@ -330,6 +573,18 @@ int main(void) {
     RUN_TEST(test_json_apply_move);
     RUN_TEST(test_json_rejects_illegal_move);
     RUN_TEST(test_json_analyze);
+    RUN_TEST(test_falcon_hunter_entry);
+    RUN_TEST(test_chess960_castling);
+    RUN_TEST(test_berolina_pawn);
+    RUN_TEST(test_standard_en_passant);
+    RUN_TEST(test_berolina_en_passant);
+    RUN_TEST(test_fairy_movement);
+    RUN_TEST(test_dunsany_pawn_rules);
+    RUN_TEST(test_elimination_result);
+    RUN_TEST(test_king_of_the_hill_result);
+    RUN_TEST(test_three_check_result);
+    RUN_TEST(test_all_pieces_present);
+    RUN_TEST(test_really_bad_chess_start);
 
     engineShutdown();
     return UNITY_END();

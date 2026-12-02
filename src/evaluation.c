@@ -93,7 +93,9 @@ int evaluateWhite(const Board *board) {
 
         int color = pieceCodeColor(code);
         int type = pieceCodeType(code);
-        int value = pieceValue(type) + PST[color][type][sq];
+        /* Kings cancel in normal play. Skipping their material value keeps
+         * kingless Horde/Dunsany positions from looking 20,000 cp down. */
+        int value = (type == PIECE_KING ? 0 : pieceValue(type)) + PST[color][type][sq];
         score += color == WHITE ? value : -value;
     }
 

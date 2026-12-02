@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "board.h"
 #include "fen.h"
@@ -94,9 +95,55 @@ static bool parsePlacement(Board *board, const char *placement,
     return true;
 }
 
+static void resetCastlingHomes(Board *board) {
+    for (int color = 0; color < 2; color++) {
+        board->castlingKingHome[color] = board->kingSquare[color];
+        board->castlingRookHome[color][0] = SQ_NONE;
+        board->castlingRookHome[color][1] = SQ_NONE;
+    }
+}
+
+/* Infer the outermost rooks on each side of the king. Used by Chess960 FENs
+ * that use KQkq rather than Shredder file letters. */
+static void inferCastlingHomes(Board *board) {
+    resetCastlingHomes(board);
+    for (int color = 0; color < 2; color++) {
+        int king = board->kingSquare[color];
+        if (king == SQ_NONE) continue;
+        int rank = squareRank(king);
+        int kingFile = squareFile(king);
+        for (int file = kingFile + 1; file < BOARD_FILES; file++) {
+            int sq = fileRankSquare(file, rank);
+            if (board->squares[sq] != SQUARE_EMPTY
+                && pieceCodeType(board->squares[sq]) == PIECE_ROOK
+                && pieceCodeColor(board->squares[sq]) == color) {
+                board->castlingRookHome[color][0] = (int8_t)sq;
+            }
+        }
+        for (int file = kingFile - 1; file >= 0; file--) {
+            int sq = fileRankSquare(file, rank);
+            if (board->squares[sq] != SQUARE_EMPTY
+                && pieceCodeType(board->squares[sq]) == PIECE_ROOK
+                && pieceCodeColor(board->squares[sq]) == color) {
+                board->castlingRookHome[color][1] = (int8_t)sq;
+            }
+        }
+    }
+}
+
 static bool parseCastling(Board *board, const char *text) {
     board->castling = 0;
     if (strcmp(text, "-") == 0) return true;
+
+    if (VARIANT.rules.startMode == START_CHESS960) {
+        inferCastlingHomes(board);
+    } else {
+        for (int color = 0; color < 2; color++) {
+            board->castlingKingHome[color] = VARIANT.castling.kingHome[color];
+            for (int side = 0; side < 2; side++)
+                board->castlingRookHome[color][side] = VARIANT.castling.rookHome[color][side];
+        }
+    }
 
     for (const char *p = text; *p; p++) {
         switch (*p) {
@@ -104,7 +151,20 @@ static bool parseCastling(Board *board, const char *text) {
             case 'Q': board->castling |= CASTLE_WQ; break;
             case 'k': board->castling |= CASTLE_BK; break;
             case 'q': board->castling |= CASTLE_BQ; break;
-            default: return false;
+            default:
+                if ((*p >= 'A' && *p <= 'H') || (*p >= 'a' && *p <= 'h')) {
+                    int color = (*p >= 'A' && *p <= 'Z') ? WHITE : BLACK;
+                    int file = tolower((unsigned char)*p) - 'a';
+                    int king = board->kingSquare[color];
+                    if (king == SQ_NONE || file >= BOARD_FILES) return false;
+                    int rank = squareRank(king);
+                    int rook = fileRankSquare(file, rank);
+                    int side = file > squareFile(king) ? 0 : 1;
+                    board->castlingRookHome[color][side] = (int8_t)rook;
+                    board->castling |= (uint8_t)VARIANT.castling.rightBit[color][side];
+                } else {
+                    return false;
+                }
         }
     }
     return true;
@@ -127,11 +187,11 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
     }
     strcpy(buffer, fen);
 
-    char *fields[6] = {0};
+    char *fields[8] = {0};
     int fieldCount = 0;
     char *save = NULL;
     for (char *token = strtok_r(buffer, " ", &save);
-         token && fieldCount < 6;
+         token && fieldCount < 8;
          token = strtok_r(NULL, " ", &save)) {
         fields[fieldCount++] = token;
     }
@@ -143,6 +203,8 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
 
     boardClear(board);
     if (!parsePlacement(board, fields[0], error, errorSize)) return false;
+    /* Fill the derived bitboards and king squares before castling inference. */
+    boardRecompute(board);
 
     /* Castling and en passant in a stored position are only meaningful when the
      * corresponding piece is actually there. FEN is allowed to be redundant, so
@@ -192,6 +254,67 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
 
     if (!VARIANT.castling.enabled) board->castling = 0;
 
+    /* Optional variant-state extension: ;fh=1111;lm=0,0;checks=00 */
+    board->checkCount[WHITE] = 0;
+    board->checkCount[BLACK] = 0;
+    if (VARIANT.rules.falconHunter) {
+        for (int color = 0; color < 2; color++)
+            for (int f = 0; f < 2; f++) board->fairyInHand[color][f] = 1;
+        board->lostMajors[WHITE] = 0;
+        board->lostMajors[BLACK] = 0;
+    }
+    for (int i = 6; i < fieldCount; i++) {
+        char *part = fields[i];
+        while (part && *part) {
+            char *next = strchr(part, ';');
+            if (next) *next++ = '\0';
+            if (strncmp(part, "fh=", 3) == 0 && strlen(part) >= 7) {
+                board->fairyInHand[WHITE][0] = part[3] == '1';
+                board->fairyInHand[WHITE][1] = part[4] == '1';
+                board->fairyInHand[BLACK][0] = part[5] == '1';
+                board->fairyInHand[BLACK][1] = part[6] == '1';
+            } else if (strncmp(part, "lm=", 3) == 0) {
+                int w = 0, b = 0;
+                if (sscanf(part + 3, "%d,%d", &w, &b) == 2) {
+                    board->lostMajors[WHITE] = (uint8_t)w;
+                    board->lostMajors[BLACK] = (uint8_t)b;
+                }
+            } else if (strncmp(part, "checks=", 7) == 0 && strlen(part) >= 9) {
+                board->checkCount[WHITE] = (uint8_t)(part[7] - '0');
+                board->checkCount[BLACK] = (uint8_t)(part[8] - '0');
+            }
+            part = next;
+        }
+    }
+
+    /* Recover the pawn that just double-pushed. Standard and Berolina pawns
+     * have different geometries, so probe both. */
+    board->epVictimSquare = SQ_NONE;
+    if (board->epSquare != SQ_NONE) {
+        int them = opponent(board->turn);
+        if (VARIANT.pawns.pushCount[them] > 0) {
+            int victim = stepDirection(board->epSquare,
+                                       VARIANT.pawns.pushDir[them][0]);
+            if (victim != SQ_NONE && board->squares[victim] != SQUARE_EMPTY
+                && pieceCodeColor(board->squares[victim]) == them
+                && pieceCodeType(board->squares[victim]) == PIECE_PAWN) {
+                board->epVictimSquare = (int8_t)victim;
+            }
+        }
+        if (board->epVictimSquare == SQ_NONE && VARIANT.berolinaPawns.pushCount[them] > 0) {
+            for (int p = 0; p < VARIANT.berolinaPawns.pushCount[them]; p++) {
+                int step = VARIANT.berolinaPawns.pushDir[them][p];
+                int victim = stepDirection(board->epSquare, step);
+                if (victim != SQ_NONE && board->squares[victim] != SQUARE_EMPTY
+                    && pieceCodeColor(board->squares[victim]) == them
+                    && pieceCodeType(board->squares[victim]) == PIECE_BEROLINA) {
+                    board->epVictimSquare = (int8_t)victim;
+                    break;
+                }
+            }
+        }
+    }
+
     boardRecompute(board);
     return true;
 }
@@ -230,6 +353,18 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
 
     if (board->castling == 0) {
         used += (size_t)snprintf(out + used, outSize - used, "-");
+    } else if (VARIANT.rules.startMode == START_CHESS960) {
+        for (int color = 0; color < 2; color++) {
+            for (int side = 0; side < 2; side++) {
+                int bit = VARIANT.castling.rightBit[color][side];
+                if (!(board->castling & bit)) continue;
+                int rook = board->castlingRookHome[color][side];
+                if (rook == SQ_NONE) continue;
+                char letter = (char)('a' + squareFile(rook));
+                if (color == WHITE) letter = (char)toupper((unsigned char)letter);
+                used += (size_t)snprintf(out + used, outSize - used, "%c", letter);
+            }
+        }
     } else {
         if (board->castling & CASTLE_WK) used += (size_t)snprintf(out + used, outSize - used, "K");
         if (board->castling & CASTLE_WQ) used += (size_t)snprintf(out + used, outSize - used, "Q");
@@ -246,8 +381,22 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
                                  squareRank(board->epSquare) + 1);
     }
 
-    snprintf(out + used, outSize - used, " %u %u",
-             board->halfmoves, board->fullmoves);
+    used += (size_t)snprintf(out + used, outSize - used, " %u %u",
+                             board->halfmoves, board->fullmoves);
+
+    if (VARIANT.rules.falconHunter) {
+        used += (size_t)snprintf(out + used, outSize - used,
+                                 " ;fh=%d%d%d%d;lm=%d,%d",
+                                 board->fairyInHand[WHITE][0] ? 1 : 0,
+                                 board->fairyInHand[WHITE][1] ? 1 : 0,
+                                 board->fairyInHand[BLACK][0] ? 1 : 0,
+                                 board->fairyInHand[BLACK][1] ? 1 : 0,
+                                 board->lostMajors[WHITE], board->lostMajors[BLACK]);
+    }
+    if (VARIANT.rules.winCondition == WIN_THREE_CHECK) {
+        used += (size_t)snprintf(out + used, outSize - used, " ;checks=%d%d",
+                                 board->checkCount[WHITE], board->checkCount[BLACK]);
+    }
 }
 
 Board boardFromFen(const char *fen) {
@@ -260,6 +409,144 @@ Board boardFromFen(const char *fen) {
     return board;
 }
 
-Board boardStart(void) {
+static uint64_t startRng = 0;
+
+static uint64_t nextStartRandom(void) {
+    if (startRng == 0) {
+        startRng = (uint64_t)time(NULL) ^ ((uint64_t)clock() << 32)
+                 ^ 0x9E3779B97F4A7C15ULL;
+    }
+    uint64_t x = startRng;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    startRng = x;
+    return x * 0x2545F4914F6CDD1DULL;
+}
+
+static int randomBelow(int bound) {
+    return bound <= 1 ? 0 : (int)(nextStartRandom() % (uint64_t)bound);
+}
+
+static char *appendText(char *out, size_t size, size_t *used, const char *text) {
+    if (*used < size) {
+        int n = snprintf(out + *used, size - *used, "%s", text);
+        if (n > 0) *used += (size_t)n;
+    }
+    return out;
+}
+
+static Board startChess960(void) {
+    char back[9];
+    int squares[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+
+    int darkBishop = 1 + 2 * randomBelow(4);
+    int lightBishop = 2 * randomBelow(4);
+    squares[darkBishop] = PIECE_BISHOP;
+    squares[lightBishop] = PIECE_BISHOP;
+
+    int queenFile;
+    do { queenFile = randomBelow(8); } while (squares[queenFile] != -1);
+    squares[queenFile] = PIECE_QUEEN;
+
+    for (int n = 0; n < 2; n++) {
+        int file;
+        do { file = randomBelow(8); } while (squares[file] != -1);
+        squares[file] = PIECE_KNIGHT;
+    }
+
+    int remaining[3];
+    int count = 0;
+    for (int i = 0; i < 8; i++)
+        if (squares[i] == -1) remaining[count++] = i;
+    squares[remaining[0]] = PIECE_ROOK;
+    squares[remaining[1]] = PIECE_KING;
+    squares[remaining[2]] = PIECE_ROOK;
+
+    int kingsideRook = remaining[2];
+    int queensideRook = remaining[0];
+
+    for (int i = 0; i < 8; i++) back[i] = pieceSpec(squares[i])->letter;
+    back[8] = '\0';
+
+    char fen[FEN_MAX];
+    size_t used = 0;
+    for (int rank = 7; rank >= 0; rank--) {
+        if (rank == 7) {
+            for (int i = 0; i < 8; i++) {
+                char lower[2] = { (char)tolower((unsigned char)back[i]), '\0' };
+                appendText(fen, sizeof(fen), &used, lower);
+            }
+        } else if (rank == 6) {
+            appendText(fen, sizeof(fen), &used, "pppppppp");
+        } else if (rank == 1) {
+            appendText(fen, sizeof(fen), &used, "PPPPPPPP");
+        } else if (rank == 0) {
+            appendText(fen, sizeof(fen), &used, back);
+        } else {
+            appendText(fen, sizeof(fen), &used, "8");
+        }
+        if (rank > 0) appendText(fen, sizeof(fen), &used, "/");
+    }
+    char castling[8];
+    snprintf(castling, sizeof(castling), "%c%c%c%c",
+             (char)('A' + kingsideRook), (char)('A' + queensideRook),
+             (char)('a' + kingsideRook), (char)('a' + queensideRook));
+    char tail[64];
+    snprintf(tail, sizeof(tail), " w %s - 0 1", castling);
+    appendText(fen, sizeof(fen), &used, tail);
+
+    Board board;
+    char error[128];
+    if (!parseFen(&board, fen, error, sizeof(error))) boardClear(&board);
+    return board;
+}
+
+static Board startRandomArmy(void) {
+    static const int defaultPool[] = {
+        PIECE_PAWN, PIECE_KNIGHT, PIECE_BISHOP, PIECE_ROOK, PIECE_QUEEN
+    };
+    int pool[16];
+    int poolCount = VARIANT.rules.randomPoolCount;
+    for (int i = 0; i < poolCount && i < 16; i++)
+        pool[i] = VARIANT.rules.randomPool[i];
+    if (poolCount == 0) {
+        poolCount = 5;
+        for (int i = 0; i < poolCount; i++) pool[i] = defaultPool[i];
+    }
+
+    char white[9], black[9];
+    for (int attempt = 0; attempt < 64; attempt++) {
+        int whiteKing = randomBelow(8);
+        int blackKing = randomBelow(8);
+        for (int i = 0; i < 8; i++) {
+            int wt = i == whiteKing ? PIECE_KING : pool[randomBelow(poolCount)];
+            int bt = i == blackKing ? PIECE_KING : pool[randomBelow(poolCount)];
+            white[i] = pieceSpec(wt)->letter;
+            black[i] = (char)tolower((unsigned char)pieceSpec(bt)->letter);
+        }
+        white[8] = black[8] = '\0';
+
+        char fen[FEN_MAX];
+        snprintf(fen, sizeof(fen),
+                 "%s/pppppppp/8/8/8/8/PPPPPPPP/%s w - - 0 1", black, white);
+        Board board;
+        char error[128];
+        if (!parseFen(&board, fen, error, sizeof(error))) continue;
+        if (inCheck(&board, WHITE) || inCheck(&board, BLACK)) continue;
+        return board;
+    }
     return boardFromFen(VARIANT.startFen);
+}
+
+Board boardStart(void) {
+    switch (VARIANT.rules.startMode) {
+        case START_CHESS960:
+            return startChess960();
+        case START_RANDOM_ARMY:
+            return startRandomArmy();
+        case START_FIXED:
+        default:
+            return boardFromFen(VARIANT.startFen);
+    }
 }

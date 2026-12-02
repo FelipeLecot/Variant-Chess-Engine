@@ -36,3 +36,33 @@ uint64_t zobSideKey(void) { return SIDE_KEY; }
 uint64_t zobCastlingKey(int mask) { return CASTLING_KEYS[mask & 15]; }
 
 uint64_t zobEpKey(int sq) { return EP_KEYS[sq]; }
+
+static uint64_t mix(uint64_t value) {
+    value ^= value >> 30;
+    value *= 0xBF58476D1CE4E5B9ULL;
+    value ^= value >> 27;
+    value *= 0x94D049BB133111EBULL;
+    value ^= value >> 31;
+    return value;
+}
+
+uint64_t zobStateKey(const Board *board) {
+    uint64_t key = 0x243F6A8885A308D3ULL;
+    key ^= mix((uint64_t)(uint8_t)board->epVictimSquare + 0x100);
+    key ^= mix(((uint64_t)board->checkCount[WHITE] << 8)
+               | board->checkCount[BLACK]);
+    key ^= mix(((uint64_t)board->fairyInHand[WHITE][0] << 0)
+               | ((uint64_t)board->fairyInHand[WHITE][1] << 1)
+               | ((uint64_t)board->fairyInHand[BLACK][0] << 2)
+               | ((uint64_t)board->fairyInHand[BLACK][1] << 3)
+               | ((uint64_t)board->lostMajors[WHITE] << 8)
+               | ((uint64_t)board->lostMajors[BLACK] << 16));
+    for (int color = 0; color < 2; color++) {
+        key ^= mix((uint64_t)(uint8_t)board->castlingKingHome[color] + 0x200
+                   + ((uint64_t)color << 8));
+        for (int side = 0; side < 2; side++)
+            key ^= mix((uint64_t)(uint8_t)board->castlingRookHome[color][side]
+                       + 0x300 + ((uint64_t)(color * 2 + side) << 8));
+    }
+    return key;
+}

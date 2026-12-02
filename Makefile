@@ -1,7 +1,9 @@
 CC ?= cc
 
 VARIANT ?= six
-VARIANTS := six shako
+VARIANTS := six shako horde dunsany berolina falconhunter chess960 \
+	reallybadchess kingofthehill threecheck all grasshopper chancellor \
+	archbishop amazon nightrider camel zebra cannon
 VARIANT_UPPER := $(shell echo $(VARIANT) | tr 'a-z' 'A-Z')
 VERSION := $(shell cat VERSION 2>/dev/null || echo 0.0.0-dev)
 VERSION_DEFINE := -DENGINE_VERSION='"$(VERSION)"'

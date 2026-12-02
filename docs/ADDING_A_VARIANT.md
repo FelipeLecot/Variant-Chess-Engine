@@ -191,3 +191,87 @@ consumes `rayAt()`, `riderAttacks()`, `leaperAttacks()`, and `cannonAttacks()`.
 The clean way to do that is to add a `geometryKind` to `VariantDef` and let
 `initGeometry()` dispatch to a builder. The `Ray` struct, the attack tables, move
 generation, search, and evaluation do not need to change.
+
+## 8x8 variants and extended pieces
+
+8x8 variants include [`src/variants/common8.h`](../src/variants/common8.h), which
+provides the shared direction table, leap groups, ray group, standard pawn rules,
+Berolina pawn rules, castling macros, and piece-entry macros. A variant file is still
+one `const VariantDef` plus a build entry.
+
+### Multiple movement components
+
+`PieceSpec` has a primary movement plus optional extra components:
+
+```c
+[PIECE_CHANCELLOR] = {
+    .name = "chancellor", .present = true, .letter = 'L', .value = 850,
+    .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x000F,
+    .extraMoveCount = 1,
+    .extraMoves = {
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT }
+    }
+}
+```
+
+Movement kinds: `LEAPER`, `RIDER`, `CANNON`, `PAWN`, `KING`, `DIRECTIONAL_RIDER`,
+`GRASSHOPPER`, `NIGHTRIDER`, `BEROLINA_PAWN`.
+
+`DIRECTIONAL_RIDER` uses per-color masks, for example falcon:
+
+```c
+.forwardMask = { 0x0030, 0x00C0 },
+.backwardMask = { 0x0002, 0x0001 }
+```
+
+### Pawn rules
+
+`PawnRules` now supports multiple pushes and captures:
+
+```c
+.doubleStep = true,
+.enPassant = true,
+.noDoubleStepMask = 0,       /* bit color: suppress that side's double step */
+.pushCount = { 2, 2 },
+.pushDir = { { 4, 5 }, { 6, 7 } },
+.captureCount = { 1, 1 },
+.captureDir = { { 0 }, { 1 } },
+```
+
+`VariantDef.berolinaPawns` holds the rules used by `MOVEMENT_BEROLINA_PAWN`.
+
+### Variant rules
+
+`VariantDef.rules` declares variant behavior:
+
+```c
+.rules = {
+    .kingless = { true, false },
+    .winCondition = WIN_ELIMINATION,
+    .eliminationWinner = BLACK,
+    .falconHunter = false,
+    .threeCheck = false,
+    .defaultDepth = 4,
+    .startMode = START_FIXED
+}
+```
+
+`START_CHESS960` and `START_RANDOM_ARMY` generate the start position at runtime.
+`START_RANDOM_ARMY` uses `.randomPool` / `.randomPoolCount`.
+
+### Castling
+
+`CASTLE_STYLE_CLASSIC` keeps the king-two-squares rule used by Shako and standard
+8x8. `CASTLE_STYLE_CHESS960` uses g/c king destinations and f/d rook destinations,
+with origins stored on the `Board`.
+
+### Checks for a new mode
+
+- Add the `VARIANT_<NAME>` branch to `config.h` with the board size.
+- Add the name to `VARIANTS` in the Makefile.
+- Add a `src/variants/<name>/variant.c` with `const VariantDef VARIANT`.
+- Add the mode to the README variant table.
+- Add a variant-specific test or extend `src/test.c` with a conditional test.
+- Run `make build VARIANT=<name>`, `make test VARIANT=<name>`, and
+  `make all-tests`.
+- For a release, bump `VERSION`, update `CHANGELOG.md`, tag, and push.

@@ -36,9 +36,19 @@ void boardClear(Board *board) {
     memset(board->squares, SQUARE_EMPTY, sizeof(board->squares));
     board->turn = WHITE;
     board->epSquare = SQ_NONE;
+    board->epVictimSquare = SQ_NONE;
     board->kingSquare[WHITE] = SQ_NONE;
     board->kingSquare[BLACK] = SQ_NONE;
     board->fullmoves = 1;
+
+    for (int color = 0; color < 2; color++) {
+        board->castlingKingHome[color] = VARIANT.castling.enabled
+            ? VARIANT.castling.kingHome[color] : SQ_NONE;
+        for (int side = 0; side < 2; side++) {
+            board->castlingRookHome[color][side] = VARIANT.castling.enabled
+                ? VARIANT.castling.rookHome[color][side] : SQ_NONE;
+        }
+    }
 }
 
 void boardRecompute(Board *board) {
@@ -78,6 +88,7 @@ uint64_t boardComputeHash(const Board *board) {
     if (board->turn == BLACK) hash ^= zobSideKey();
     hash ^= zobCastlingKey(board->castling);
     if (board->epSquare != SQ_NONE) hash ^= zobEpKey(board->epSquare);
+    hash ^= zobStateKey(board);
 
     return hash;
 }
@@ -106,6 +117,51 @@ void boardRemovePiece(Board *board, int sq) {
     removePieceRaw(board, sq);
 }
 
+static Bitboard componentAttacks(const Board *board, const PieceMoveSpec *component,
+                                 int color, int sq) {
+    switch (component->movement) {
+        case MOVEMENT_LEAPER:
+        case MOVEMENT_KING:
+            return leaperAttacks(component->leapGroup, sq);
+
+        case MOVEMENT_RIDER:
+            return riderAttacks(component->rayGroup, sq, component->rayMask, board->all);
+
+        case MOVEMENT_CANNON:
+            return cannonAttacks(component->rayGroup, sq, component->rayMask, board->all);
+
+        case MOVEMENT_DIRECTIONAL_RIDER: {
+            Bitboard attack = riderAttacks(component->rayGroup, sq,
+                                           component->forwardMask[color], board->all);
+            return bbOr(attack, riderAttacks(component->rayGroup, sq,
+                                             component->backwardMask[color], board->all));
+        }
+
+        case MOVEMENT_GRASSHOPPER:
+            return grasshopperAttacks(component->rayGroup, sq, component->rayMask,
+                                      board->all);
+
+        case MOVEMENT_NIGHTRIDER:
+            return nightriderAttacks(component->leapGroup, sq, board->all);
+
+        case MOVEMENT_PAWN:
+        case MOVEMENT_BEROLINA_PAWN: {
+            const PawnRules *rules = component->movement == MOVEMENT_BEROLINA_PAWN
+                ? &VARIANT.berolinaPawns : &VARIANT.pawns;
+            Bitboard attack = bbEmptyValue();
+            for (int d = 0; d < rules->captureCount[color]; d++) {
+                int to = stepDirection(sq, rules->captureDir[color][d]);
+                if (to != SQ_NONE) bbSetBit(&attack, to);
+            }
+            return attack;
+        }
+
+        case MOVEMENT_NONE:
+        default:
+            return bbEmptyValue();
+    }
+}
+
 Bitboard attacksBy(const Board *board, int color) {
     Bitboard attack = bbEmptyValue();
 
@@ -118,33 +174,18 @@ Bitboard attacksBy(const Board *board, int color) {
             int sq = bbLsb(pieces);
             bbClearBit(&pieces, sq);
 
-            switch (spec->movement) {
-                case MOVEMENT_LEAPER:
-                case MOVEMENT_KING:
-                    attack = bbOr(attack, leaperAttacks(spec->leapGroup, sq));
-                    break;
-
-                case MOVEMENT_RIDER:
-                    attack = bbOr(attack, riderAttacks(spec->rayGroup, sq,
-                                                       spec->rayMask, board->all));
-                    break;
-
-                case MOVEMENT_CANNON:
-                    attack = bbOr(attack, cannonAttacks(spec->rayGroup, sq,
-                                                        spec->rayMask, board->all));
-                    break;
-
-                case MOVEMENT_PAWN: {
-                    for (int d = 0; d < 2; d++) {
-                        int to = stepDirection(sq, VARIANT.pawns.captureDir[color][d]);
-                        if (to != SQ_NONE) bbSetBit(&attack, to);
-                    }
-                    break;
-                }
-
-                case MOVEMENT_NONE:
-                default:
-                    break;
+            PieceMoveSpec primary = {
+                .movement = spec->movement,
+                .leapGroup = spec->leapGroup,
+                .rayGroup = spec->rayGroup,
+                .rayMask = spec->rayMask,
+                .forwardMask = { spec->forwardMask[0], spec->forwardMask[1] },
+                .backwardMask = { spec->backwardMask[0], spec->backwardMask[1] },
+            };
+            attack = bbOr(attack, componentAttacks(board, &primary, color, sq));
+            for (int i = 0; i < spec->extraMoveCount; i++) {
+                attack = bbOr(attack, componentAttacks(board, &spec->extraMoves[i],
+                                                       color, sq));
             }
         }
     }
@@ -174,28 +215,52 @@ void makeMove(Board *board, const Move *move) {
     board->hash ^= zobSideKey();
     board->hash ^= zobCastlingKey(board->castling);
     if (board->epSquare != SQ_NONE) board->hash ^= zobEpKey(board->epSquare);
+    board->hash ^= zobStateKey(board);
+
+    /* Falcon/hunter entry: the piece comes from the reserve, not a square. */
+    if (move->flags & MOVE_DROP) {
+        addPieceRaw(board, to, us, movingType);
+        if (movingType == PIECE_FALCON) board->fairyInHand[us][0] = 0;
+        if (movingType == PIECE_HUNTER) board->fairyInHand[us][1] = 0;
+
+        board->epSquare = SQ_NONE;
+        board->epVictimSquare = SQ_NONE;
+        board->halfmoves++;
+        if (us == BLACK) board->fullmoves++;
+        board->turn = (uint8_t)them;
+        board->hash ^= zobCastlingKey(board->castling);
+        board->hash ^= zobStateKey(board);
+        return;
+    }
 
     /* Captures. En passant captures a pawn that is not on the target square. */
     if (move->flags & MOVE_ENPASSANT) {
-        int capturedSq = stepDirection(to, VARIANT.pawns.pushDir[them]);
+        int capturedSq = board->epVictimSquare;
         if (capturedSq != SQ_NONE) removePieceRaw(board, capturedSq);
     } else if (capturedType != PIECE_NONE) {
+        if (capturedType == PIECE_QUEEN || capturedType == PIECE_ROOK
+            || capturedType == PIECE_BISHOP || capturedType == PIECE_KNIGHT) {
+            board->lostMajors[them]++;
+        }
         removePieceRaw(board, to);
     }
 
-    /* The moving piece, with promotion applied on arrival. */
-    removePieceRaw(board, from);
-    int placedType = (move->flags & MOVE_PROMOTION) ? move->promotion : movingType;
-    addPieceRaw(board, to, us, placedType);
-
-    /* Castling also moves the rook: it lands on the square the king crossed. */
     if (move->flags & MOVE_CASTLE) {
-        int kingside = squareFile(to) > squareFile(from);
-        int side = kingside ? 0 : 1;
-        int rookFrom = VARIANT.castling.rookHome[us][side];
+        int side = move->castleSide ? 1 : 0;
+        int kingside = side == 0;
+        int rookFrom = board->castlingRookHome[us][side];
         int rookTo = kingside ? to - 1 : to + 1;
-        removePieceRaw(board, rookFrom);
-        addPieceRaw(board, rookTo, us, PIECE_ROOK);
+
+        /* Remove both pieces first so 960 swaps and zero-distance king moves
+         * work even when origins and destinations overlap. */
+        removePieceRaw(board, from);
+        if (rookFrom != SQ_NONE && rookFrom != from) removePieceRaw(board, rookFrom);
+        addPieceRaw(board, to, us, PIECE_KING);
+        if (rookTo != SQ_NONE) addPieceRaw(board, rookTo, us, PIECE_ROOK);
+    } else {
+        removePieceRaw(board, from);
+        int placedType = (move->flags & MOVE_PROMOTION) ? move->promotion : movingType;
+        addPieceRaw(board, to, us, placedType);
     }
 
     /* Castling-right updates. A right is lost when the king moves, when a rook
@@ -207,32 +272,39 @@ void makeMove(Board *board, const Move *move) {
     }
     if (movingType == PIECE_ROOK) {
         for (int side = 0; side < 2; side++)
-            if (from == VARIANT.castling.rookHome[us][side])
+            if (from == board->castlingRookHome[us][side])
                 castling &= (uint8_t)~VARIANT.castling.rightBit[us][side];
     }
     if (capturedType == PIECE_ROOK) {
         for (int side = 0; side < 2; side++)
-            if (to == VARIANT.castling.rookHome[them][side])
+            if (to == board->castlingRookHome[them][side])
                 castling &= (uint8_t)~VARIANT.castling.rightBit[them][side];
     }
     board->castling = castling;
 
     /* En-passant target is the skipped square after a double push. */
     board->epSquare = SQ_NONE;
+    board->epVictimSquare = SQ_NONE;
     if (move->flags & MOVE_DOUBLE_PUSH) {
-        int skipped = stepDirection(from, VARIANT.pawns.pushDir[us]);
-        if (skipped != SQ_NONE) board->epSquare = (int8_t)skipped;
+        board->epSquare = (int8_t)((from + to) / 2);
+        board->epVictimSquare = (int8_t)to;
     }
 
-    bool pawnMove = (movingType == PIECE_PAWN);
+    bool pawnMove = (movingType == PIECE_PAWN || movingType == PIECE_BEROLINA);
     bool capture = (capturedType != PIECE_NONE) || (move->flags & MOVE_ENPASSANT);
     board->halfmoves = (pawnMove || capture) ? 0 : (uint16_t)(board->halfmoves + 1);
     if (us == BLACK) board->fullmoves++;
 
     board->turn = (uint8_t)them;
 
+    /* Three-check counters are updated after the side to move changes. */
+    if (VARIANT.rules.threeCheck && inCheck(board, board->turn)) {
+        board->checkCount[us]++;
+    }
+
     board->hash ^= zobCastlingKey(board->castling);
     if (board->epSquare != SQ_NONE) board->hash ^= zobEpKey(board->epSquare);
+    board->hash ^= zobStateKey(board);
 }
 
 int boardCountPieces(const Board *board, int color, int type) {

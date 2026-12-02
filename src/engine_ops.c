@@ -49,25 +49,24 @@ static void addGameOverFields(cJSON *json, Board *board) {
 
     cJSON_AddBoolToObject(json, "inCheck", check);
 
-    if (count == 0) {
-        cJSON_AddStringToObject(json, "gameOver", check ? "checkmate" : "stalemate");
-        if (check) {
-            cJSON_AddStringToObject(json, "winner",
-                                    board->turn == WHITE ? "black" : "white");
-        } else {
-            cJSON_AddNullToObject(json, "winner");
-        }
-        return;
-    }
-
-    if (gameResult(board) == GAME_DRAW) {
-        cJSON_AddStringToObject(json, "gameOver", "draw");
+    int status = gameStatus(board, count);
+    if (status == GAME_ON) {
+        cJSON_AddNullToObject(json, "gameOver");
         cJSON_AddNullToObject(json, "winner");
         return;
     }
 
-    cJSON_AddNullToObject(json, "gameOver");
-    cJSON_AddNullToObject(json, "winner");
+    if (status == GAME_DRAW) {
+        cJSON_AddStringToObject(json, "gameOver",
+                                count == 0 && !check ? "stalemate" : "draw");
+        cJSON_AddNullToObject(json, "winner");
+        return;
+    }
+
+    const char *winner = status == WHITE_WIN ? "white" : "black";
+    const char *reason = (count == 0 && check) ? "checkmate" : "win";
+    cJSON_AddStringToObject(json, "gameOver", reason);
+    cJSON_AddStringToObject(json, "winner", winner);
 }
 
 char *engineLegalMoves(const char *requestJson) {
@@ -148,7 +147,8 @@ char *engineAnalyze(const char *requestJson) {
     cJSON *body = cJSON_Parse(requestJson);
     const char *position = body ? jsonStringField(body, "position", "") : "";
 
-    int depth = ENGINE_DEFAULT_DEPTH;
+    int depth = VARIANT.rules.defaultDepth
+        ? VARIANT.rules.defaultDepth : ENGINE_DEFAULT_DEPTH;
     long long maxTimeMs = 0;
     if (body) {
         cJSON *depthField = cJSON_GetObjectItemCaseSensitive(body, "depth");

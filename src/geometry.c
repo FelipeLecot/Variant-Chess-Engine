@@ -160,7 +160,8 @@ Bitboard riderAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {
     return attack;
 }
 
-Bitboard cannonAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {    Bitboard attack = bbEmptyValue();
+Bitboard cannonAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {
+    Bitboard attack = bbEmptyValue();
     int dirs = rayGroupDirCount(rayGroup);
 
     for (int d = 0; d < dirs; d++) {
@@ -181,6 +182,43 @@ Bitboard cannonAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) 
         i++;
         while (i < ray->len && !bbTest(occupancy, ray->squares[i])) i++;
         if (i < ray->len) bbSetBit(&attack, ray->squares[i]);
+    }
+
+    return attack;
+}
+
+Bitboard grasshopperAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {
+    Bitboard attack = bbEmptyValue();
+    int dirs = rayGroupDirCount(rayGroup);
+
+    for (int d = 0; d < dirs; d++) {
+        if (!(mask & (1u << d))) continue;
+
+        const Ray *ray = rayAt(rayGroup, sq, d);
+        if (!ray) continue;
+
+        int i = 0;
+        while (i < ray->len && !bbTest(occupancy, ray->squares[i])) i++;
+        if (i + 1 < ray->len) bbSetBit(&attack, ray->squares[i + 1]);
+    }
+
+    return attack;
+}
+
+Bitboard nightriderAttacks(int leapGroup, int sq, Bitboard occupancy) {
+    Bitboard attack = bbEmptyValue();
+    if (leapGroup < 0 || leapGroup >= VARIANT.leapGroupCount) return attack;
+
+    const LeapGroupDef *group = &VARIANT.leapGroups[leapGroup];
+    for (int i = 0; i < group->count; i++) {
+        int deltaFile = group->deltas[i][0];
+        int deltaRank = group->deltas[i][1];
+        int next = stepSquare(sq, deltaFile, deltaRank);
+        while (next != SQ_NONE) {
+            bbSetBit(&attack, next);
+            if (bbTest(occupancy, next)) break;
+            next = stepSquare(next, deltaFile, deltaRank);
+        }
     }
 
     return attack;

@@ -38,7 +38,7 @@ static int runBench(void) {
 
     SearchLimits limits;
     memset(&limits, 0, sizeof(limits));
-    limits.depth = 5;
+    limits.depth = VARIANT.rules.defaultDepth ? VARIANT.rules.defaultDepth : 5;
 
     SearchResult result;
     searchPosition(&board, &limits, &result);

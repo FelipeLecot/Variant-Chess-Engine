@@ -4,6 +4,42 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.3.0] - 2026-12-02
+
+### Added
+
+- 17 new 8x8 variants: `horde`, `dunsany`, `berolina`, `falconhunter`,
+  `chess960`, `reallybadchess`, `kingofthehill`, `threecheck`, `all`,
+  `grasshopper`, `chancellor`, `archbishop`, `amazon`, `nightrider`, `camel`,
+  `zebra`, and `cannon`.
+- Generic fairy-piece support: Berolina pawns, falcon, hunter, chancellor,
+  archbishop, amazon, grasshopper, nightrider, camel, zebra, wazir, ferz and
+  commoner. Pieces can combine several movement components.
+- Chess960 castling origins per position, Shredder-FEN castling letters and
+  king-takes-rook move notation.
+- Kingless Horde/Dunsany sides and elimination game results.
+- King of the Hill and three-check game results.
+- Falcon-Hunter reserve entries (`f@e1`, `h@e1`) and extended FEN state
+  (`;fh=...;lm=...`).
+- Random Chess960 and Really Bad Chess start positions.
+- Per-variant default search depth.
+- `common8.h` shared 8x8 geometry tables while every variant still owns one
+  `variant.c` file.
+
+### Changed
+
+- `PawnRules` supports multiple push/capture directions and per-color
+  double-step suppression.
+- `PieceSpec` supports compound movement components and per-color directional
+  ray masks.
+- `Board` tracks en-passant victims, Chess960 castling homes, three-check
+  counters and Falcon-Hunter reserves.
+- `gameStatus()` is the variant-aware terminal check used by JSON and search.
+- JSON `gameOver` can be `"win"` for elimination, King of the Hill and
+  three-check finishes; the winner field identifies the side.
+- JSON move notation accepts drops such as `f@e1`.
+- UCI and JSON defaults use the variant profile's depth.
+
 ## [0.2.1] - 2026-12-01
 
 ### Changed
