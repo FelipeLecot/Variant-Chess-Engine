@@ -41,7 +41,7 @@ the suffix for a promotion.
 
 ---
 
-# `six` — 6x6 chess without bishops
+# `six` — Los Alamos chess
 
 ```
 rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1
@@ -59,14 +59,12 @@ rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1
 
 - Board: 6 files (`a`-`f`), 6 ranks (1-6).
 - Pieces: rook, knight, queen, king, knight, rook. **No bishops.**
-- Pawns: one-step push, two-step push from rank 2, diagonal capture, en passant.
-- Promotion: rank 6, to queen, rook, or knight.
+- Pawns: one-step push only, diagonal capture. No double-step, no en passant.
+- Promotion: rank 6, to queen, rook, or knight (not bishop).
 - Castling: disabled.
 - Game end: checkmate, stalemate, insufficient material, fifty-move rule.
 
-The variant is deliberately close to Los Alamos chess. The difference is that pawns here
-may double-step and en passant is enabled, because the core treats those as standard
-chess rules.
+Rules follow Los Alamos chess: https://en.wikipedia.org/wiki/Los_Alamos_chess
 
 ---
 

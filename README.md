@@ -14,7 +14,7 @@ generation, search, or evaluation.
 
 | `VARIANT` | Board | Pieces | Rules |
 | --- | --- | --- | --- |
-| `six` | 6x6 | no bishops | pawn double-step, en passant, promotion, no castling |
+| `six` | 6x6 | no bishops | Los Alamos: no double-step, no en passant, no castling |
 | `shako` | 10x10 | cannon, elephant | full Shako, six promotion choices, castling |
 | `horde` | 8x8 | standard army + 36 white pawns | White has no king; Black wins by taking every pawn |
 | `dunsany` | 8x8 | standard army + 32 white pawns | Black moves first and wins by taking every pawn |
@@ -143,7 +143,7 @@ three-check results.
 
 | Variant | d1 | d2 | d3 | d4 |
 | --- | ---: | ---: | ---: | ---: |
-| `six` | 16 | 244 | 4,070 | 63,468 |
+| `six` | 10 | 100 | 1,212 | 14,332 |
 | `shako` | 58 | 3,422 | 189,146 | - |
 | `horde` | 8 | 128 | - | - |
 | `dunsany` | 20 | - | - | - |

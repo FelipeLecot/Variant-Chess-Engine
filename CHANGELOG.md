@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.3.1] - 2026-12-02
+
+### Changed
+
+- `six` now follows Los Alamos chess: pawns move one square only, en passant is
+  off, and castling stays off. Promotion is still queen, rook, or knight.
+- Six start perft is now 10 / 100 / 1,212 / 14,332.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

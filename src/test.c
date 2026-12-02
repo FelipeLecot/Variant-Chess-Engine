@@ -20,7 +20,7 @@ void setUp(void) {}
 void tearDown(void) {}
 
 static int expectedStartMoves(void) {
-    if (strcmp(VARIANT_ID, "six") == 0) return 16;
+    if (strcmp(VARIANT_ID, "six") == 0) return 10;
     if (strcmp(VARIANT_ID, "shako") == 0) return 58;
     if (strcmp(VARIANT_ID, "horde") == 0) return 8;
     if (strcmp(VARIANT_ID, "dunsany") == 0) return 20;
@@ -273,9 +273,9 @@ static void test_perft_start(void) {
     TEST_ASSERT_TRUE(perft(&board, 2) > 0);
 
     if (strcmp(VARIANT_ID, "six") == 0) {
-        TEST_ASSERT_EQUAL_UINT64(244, perft(&board, 2));
-        TEST_ASSERT_EQUAL_UINT64(4070, perft(&board, 3));
-        TEST_ASSERT_EQUAL_UINT64(63468, perft(&board, 4));
+        TEST_ASSERT_EQUAL_UINT64(100, perft(&board, 2));
+        TEST_ASSERT_EQUAL_UINT64(1212, perft(&board, 3));
+        TEST_ASSERT_EQUAL_UINT64(14332, perft(&board, 4));
     } else if (strcmp(VARIANT_ID, "shako") == 0) {
         TEST_ASSERT_EQUAL_UINT64(3422, perft(&board, 2));
         TEST_ASSERT_EQUAL_UINT64(189146, perft(&board, 3));

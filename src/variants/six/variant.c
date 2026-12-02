@@ -4,11 +4,11 @@
 #include "variant.h"
 
 /*
- * 6x6 chess without bishops.
+ * Los Alamos chess: 6x6 without bishops.
  *
- * One flat 6x6 board (36 cells). Full chess rules otherwise: pawn double-step,
- * en passant, promotion, check/checkmate/stalemate. No castling, matching the
- * 6x6 no-bishops mode in cubed-chess and Los Alamos chess.
+ * One flat 6x6 board (36 cells). Rules match Los Alamos chess: pawns move one
+ * square (no double-step), no en passant, no castling, and no promotion to a
+ * bishop. Promotion keeps queen, rook, or knight.
  *
  * Starting array:
  *   rank 6: r n q k n r
@@ -56,7 +56,7 @@ static const RayGroupDef RAY_GROUPS[1] = {
 
 const VariantDef VARIANT = {
     .name = "six",
-    .description = "6x6 chess without bishops (no castling)",
+    .description = "Los Alamos chess (6x6, no bishops, no double-step)",
     .startFen = "rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1",
 
     .pieces = {
@@ -101,8 +101,8 @@ const VariantDef VARIANT = {
     .rayGroups = RAY_GROUPS,
 
     .pawns = {
-        .doubleStep = true,
-        .enPassant = true,
+        .doubleStep = false,
+        .enPassant = false,
         .noDoubleStepMask = 0,
         .pushCount = { 1, 1 },
         .pushDir = { { 0 }, { 1 } },    /* white N, black S */
