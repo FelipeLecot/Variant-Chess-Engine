@@ -223,8 +223,8 @@ Create a release the same way as the other engines: bump `VERSION`, update
 
 ```sh
 make release
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 Platforms should pin a tag, never a branch. The tarball name carries both the variant and
