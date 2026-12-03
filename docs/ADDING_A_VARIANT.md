@@ -113,6 +113,7 @@ Values are centipawns. They feed evaluation only; move generation does not use t
 .pawns = {
     .doubleStep = true,
     .enPassant = true,
+    .maxInitialStep = 2,            /* 1..4; 0 falls back to doubleStep ? 2 : 1 */
     .pushDir = { 0, 1 },            /* white, black */
     .captureDir = { { 4, 5 }, { 6, 7 } },
     .startRank = { 1, 4 },
@@ -124,7 +125,8 @@ Values are centipawns. They feed evaluation only; move generation does not use t
 
 `pushDir` and `captureDir` are indices into `VARIANT.directions`. `startRank` and
 `promotionRank` are zero-based rank indices. Set `doubleStep` or `enPassant` to `false`
-for variants that do not use them.
+for variants that do not use them. A multi-step push records every crossed square in
+`Board.epTargets`, so en passant works on each one.
 
 ## 8. Castling rules
 
@@ -133,21 +135,27 @@ Set `.enabled = false` to disable castling. Otherwise:
 ```c
 .castling = {
     .enabled = true,
-    .kingHome = { SQ(5, 1), SQ(5, 8) },
+    .kingCount = { 1, 1 },              /* royal kings per side, up to MAX_KINGS */
+    .kingHome = {
+        { SQ(5, 1), SQ_NONE },          /* white king slots */
+        { SQ(5, 8), SQ_NONE }           /* black king slots */
+    },
     .rookHome = {
-        { SQ(8, 1), SQ(1, 1) },  /* white kingside, queenside */
-        { SQ(8, 8), SQ(1, 8) }   /* black kingside, queenside */
+        { { SQ(8, 1), SQ(1, 1) }, { SQ_NONE, SQ_NONE } },  /* white */
+        { { SQ(8, 8), SQ(1, 8) }, { SQ_NONE, SQ_NONE } }   /* black */
     },
     .rightBit = {
-        { CASTLE_WK, CASTLE_WQ },
-        { CASTLE_BK, CASTLE_BQ }
+        { { CASTLE_WK, CASTLE_WQ }, { 0, 0 } },
+        { { CASTLE_BK, CASTLE_BQ }, { 0, 0 } }
     }
 }
 ```
 
 `SQ(file, rank)` is a local macro in the variant file. The rook must be at least three
 files away from the king; the generation code rejects a two-file castle because the king
-would land on the rook.
+would land on the rook. `rightBit` is a 16-bit mask: one bit per king and side. The
+standard `CASTLE_WK/WQ/BK/BQ` bits cover king slot 0; a second king uses bits 16-128.
+`doublechess` is the reference for two kings and four rooks per side.
 
 ## 9. Start position
 
@@ -231,7 +239,8 @@ Movement kinds: `LEAPER`, `RIDER`, `CANNON`, `PAWN`, `KING`, `DIRECTIONAL_RIDER`
 ```c
 .doubleStep = true,
 .enPassant = true,
-.noDoubleStepMask = 0,       /* bit color: suppress that side's double step */
+.noDoubleStepMask = 0,       /* bit color: suppress that side's multi-step */
+.maxInitialStep = 2,         /* Double Chess uses 4 */
 .pushCount = { 2, 2 },
 .pushDir = { { 4, 5 }, { 6, 7 } },
 .captureCount = { 1, 1 },
