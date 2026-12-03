@@ -58,6 +58,31 @@ static const int8_t C8_ELEPHANT_DELTAS[8][2] = {
     { 2,  2}, {-2,  2}, { 2, -2}, {-2, -2}
 };
 
+/* Musketeer Chess leap groups. */
+static const int8_t C8_ORTHO2_DELTAS[4][2] = {
+    { 2,  0}, {-2,  0}, { 0,  2}, { 0, -2}
+};
+static const int8_t C8_WIDE_KNIGHT_DELTAS[4][2] = {
+    { 2,  1}, { 2, -1}, {-2,  1}, {-2, -1}
+};
+static const int8_t C8_EXTENDED_KNIGHT_DELTAS[8][2] = {
+    { 1,  3}, { 3,  1}, { 3, -1}, { 1, -3},
+    {-1, -3}, {-3, -1}, {-3,  1}, {-1,  3}
+};
+static const int8_t C8_TWO_THREE_DELTAS[16][2] = {
+    { 0,  2}, { 0,  3}, { 2,  0}, { 3,  0},
+    { 2,  2}, { 3,  3}, { 2, -2}, { 3, -3},
+    { 0, -2}, { 0, -3}, {-2,  0}, {-3,  0},
+    {-2, -2}, {-3, -3}, {-2,  2}, {-3,  3}
+};
+static const int8_t C8_FORTRESS_KNIGHT_DELTAS[4][2] = {
+    { 1,  2}, {-1,  2}, { 1, -2}, {-1, -2}
+};
+static const int8_t C8_ELEPHANT2_DELTAS[8][2] = {
+    { 2,  0}, {-2,  0}, { 0,  2}, { 0, -2},
+    { 2,  2}, { 2, -2}, {-2,  2}, {-2, -2}
+};
+
 /* Leap group indices. */
 enum {
     C8_LEAP_KNIGHT = 0,
@@ -67,6 +92,12 @@ enum {
     C8_LEAP_WAZIR,
     C8_LEAP_FERZ,
     C8_LEAP_ELEPHANT,
+    C8_LEAP_ORTHO2,
+    C8_LEAP_WIDE_KNIGHT,
+    C8_LEAP_EXTENDED_KNIGHT,
+    C8_LEAP_TWO_THREE,
+    C8_LEAP_FORTRESS_KNIGHT,
+    C8_LEAP_ELEPHANT2,
     C8_LEAP_COUNT
 };
 
@@ -77,7 +108,13 @@ static const LeapGroupDef C8_LEAP_GROUPS[C8_LEAP_COUNT] = {
     { 8, C8_ZEBRA_DELTAS },
     { 4, C8_WAZIR_DELTAS },
     { 4, C8_FERZ_DELTAS },
-    { 8, C8_ELEPHANT_DELTAS }
+    { 8, C8_ELEPHANT_DELTAS },
+    { 4, C8_ORTHO2_DELTAS },
+    { 4, C8_WIDE_KNIGHT_DELTAS },
+    { 8, C8_EXTENDED_KNIGHT_DELTAS },
+    { 16, C8_TWO_THREE_DELTAS },
+    { 4, C8_FORTRESS_KNIGHT_DELTAS },
+    { 8, C8_ELEPHANT2_DELTAS }
 };
 
 static const uint8_t C8_RAY_DIRECTIONS[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
@@ -167,6 +204,56 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
 #define C8_PIECE_ELEPHANT { \
     .name = "elephant", .present = true, .letter = 'E', .value = 300, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ELEPHANT \
+}
+/* Musketeer Chess pieces. */
+#define C8_PIECE_MUSKETEER_CANNON { \
+    .name = "cannon", .present = true, .letter = 'C', .value = 500, \
+    .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KING, \
+    .extraMoveCount = 2, \
+    .extraMoves = { \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ORTHO2 }, \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_WIDE_KNIGHT } \
+    } \
+}
+#define C8_PIECE_MUSKETEER_ELEPHANT { \
+    .name = "elephant", .present = true, .letter = 'E', .value = 600, \
+    .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KING, \
+    .extraMoveCount = 1, \
+    .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ELEPHANT2 } } \
+}
+#define C8_PIECE_LEOPARD { \
+    .name = "leopard", .present = true, .letter = 'S', .value = 550, \
+    .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 2, \
+    .extraMoveCount = 1, \
+    .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT } } \
+}
+#define C8_PIECE_UNICORN { \
+    .name = "unicorn", .present = true, .letter = 'U', .value = 600, \
+    .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT, \
+    .extraMoveCount = 1, \
+    .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_EXTENDED_KNIGHT } } \
+}
+#define C8_PIECE_HAWK { \
+    .name = "hawk", .present = true, .letter = 'V', .value = 550, \
+    .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_TWO_THREE \
+}
+#define C8_PIECE_FORTRESS { \
+    .name = "fortress", .present = true, .letter = 'Y', .value = 700, \
+    .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 3, \
+    .extraMoveCount = 2, \
+    .extraMoves = { \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_FORTRESS_KNIGHT }, \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ORTHO2 } \
+    } \
+}
+#define C8_PIECE_SPIDER { \
+    .name = "spider", .present = true, .letter = 'T', .value = 650, \
+    .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 2, \
+    .extraMoveCount = 2, \
+    .extraMoves = { \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT }, \
+        { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ORTHO2 } \
+    } \
 }
 #define C8_PIECE_BEROLINA { \
     .name = "berolina", .present = true, .letter = 'D', .value = 100, \

@@ -1,7 +1,7 @@
 CC ?= cc
 
 VARIANT ?= six
-VARIANTS := six shako horde doublechess berolina falconhunter chess960 \
+VARIANTS := six shako horde doublechess musketeer berolina falconhunter chess960 \
 	reallybadchess kingofthehill threecheck all grasshopper chancellor \
 	archbishop amazon nightrider camel zebra cannon
 VARIANT_UPPER := $(shell echo $(VARIANT) | tr 'a-z' 'A-Z')

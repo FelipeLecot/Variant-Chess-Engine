@@ -321,6 +321,33 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
             } else if (strncmp(part, "checks=", 7) == 0 && strlen(part) >= 9) {
                 board->checkCount[WHITE] = (uint8_t)(part[7] - '0');
                 board->checkCount[BLACK] = (uint8_t)(part[8] - '0');
+            } else if (strncmp(part, "m=", 2) == 0) {
+                char *item = part + 2;
+                int index = 0;
+                while (*item && index < 4) {
+                    char *comma = strchr(item, ',');
+                    if (comma) *comma = '\0';
+                    if (strcmp(item, "-") != 0 && strlen(item) >= 2) {
+                        int type = -1;
+                        char letter = (char)toupper((unsigned char)item[0]);
+                        for (int t = 0; t < PIECE_TYPE_COUNT; t++) {
+                            if (pieceSpec(t)->present && pieceSpec(t)->letter == letter) {
+                                type = t;
+                                break;
+                            }
+                        }
+                        int file = (unsigned char)item[1] - 'a';
+                        if (type >= 0 && file >= 0 && file < BOARD_FILES) {
+                            int color = index / 2;
+                            int slot = index % 2;
+                            board->musketeerType[color][slot] = (uint8_t)type;
+                            board->musketeerGate[color][slot] = (int8_t)file;
+                        }
+                    }
+                    index++;
+                    if (!comma) break;
+                    item = comma + 1;
+                }
             } else if (strncmp(part, "ep=", 3) == 0) {
                 board->epTargets = bbEmptyValue();
                 char *item = part + 3;
@@ -475,6 +502,26 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
         used += (size_t)snprintf(out + used, outSize - used, " ;checks=%d%d",
                                  board->checkCount[WHITE], board->checkCount[BLACK]);
     }
+    if (VARIANT.rules.musketeer) {
+        used += (size_t)snprintf(out + used, outSize - used, " ;m=");
+        for (int color = 0; color < 2; color++) {
+            for (int slot = 0; slot < 2; slot++) {
+                if (color != 0 || slot != 0)
+                    used += (size_t)snprintf(out + used, outSize - used, ",");
+                int type = board->musketeerType[color][slot];
+                int gate = board->musketeerGate[color][slot];
+                if (type == PIECE_NONE || gate == SQ_NONE) {
+                    used += (size_t)snprintf(out + used, outSize - used, "-");
+                    continue;
+                }
+                char letter = pieceSpec(type)->letter;
+                if (color == BLACK)
+                    letter = (char)tolower((unsigned char)letter);
+                used += (size_t)snprintf(out + used, outSize - used, "%c%c",
+                                         letter, 'a' + gate);
+            }
+        }
+    }
 }
 
 Board boardFromFen(const char *fen) {
@@ -615,6 +662,43 @@ static Board startRandomArmy(void) {
         return board;
     }
     return boardFromFen(VARIANT.startFen);
+}
+
+static bool musketeerColumnsClash(int a, int b) {
+    if (a == b) return true;
+    if (a == 4 && (b == 0 || b == 7)) return true;
+    if (b == 4 && (a == 0 || a == 7)) return true;
+    return false;
+}
+
+Board boardStartMusketeerRandom(void) {
+    static const int pool[] = {
+        PIECE_LEOPARD, PIECE_CANNON, PIECE_UNICORN, PIECE_AMAZON,
+        PIECE_CHANCELLOR, PIECE_ARCHBISHOP, PIECE_ELEPHANT, PIECE_HAWK,
+        PIECE_FORTRESS, PIECE_SPIDER
+    };
+    int first = randomBelow(10);
+    int second;
+    do { second = randomBelow(10); } while (second == first);
+
+    int w1 = randomBelow(8);
+    int w2;
+    int guard = 0;
+    do { w2 = randomBelow(8); } while (musketeerColumnsClash(w1, w2) && ++guard < 64);
+    int b1 = randomBelow(8);
+    int b2;
+    guard = 0;
+    do { b2 = randomBelow(8); } while (musketeerColumnsClash(b1, b2) && ++guard < 64);
+
+    int types[2] = { pool[first], pool[second] };
+    char fen[FEN_MAX];
+    snprintf(fen, sizeof(fen),
+             "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 ;m=%c%c,%c%c,%c%c,%c%c",
+             pieceSpec(types[0])->letter, 'a' + w1,
+             pieceSpec(types[1])->letter, 'a' + w2,
+             (char)tolower((unsigned char)pieceSpec(types[0])->letter), 'a' + b1,
+             (char)tolower((unsigned char)pieceSpec(types[1])->letter), 'a' + b2);
+    return boardFromFen(fen);
 }
 
 Board boardStart(void) {

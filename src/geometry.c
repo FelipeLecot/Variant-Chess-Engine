@@ -175,6 +175,24 @@ Bitboard riderAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {
     return attack;
 }
 
+Bitboard riderAttacksRange(int rayGroup, int sq, uint16_t mask, Bitboard occupancy,
+                           int maxRange) {
+    if (maxRange <= 0) return riderAttacks(rayGroup, sq, mask, occupancy);
+
+    Bitboard attack = bbEmptyValue();
+    int dirs = rayGroupDirCount(rayGroup);
+    for (int d = 0; d < dirs; d++) {
+        if (!(mask & (1u << d))) continue;
+        const Ray *ray = rayAt(rayGroup, sq, d);
+        if (!ray) continue;
+        for (int i = 0; i < ray->len && i < maxRange; i++) {
+            bbSetBit(&attack, ray->squares[i]);
+            if (bbTest(occupancy, ray->squares[i])) break;
+        }
+    }
+    return attack;
+}
+
 Bitboard cannonAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy) {
     Bitboard attack = bbEmptyValue();
     int dirs = rayGroupDirCount(rayGroup);

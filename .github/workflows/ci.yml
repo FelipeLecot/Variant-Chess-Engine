@@ -19,7 +19,7 @@ jobs:
 
       - name: Smoke-test the binaries
         run: |
-          for v in six shako horde doublechess berolina falconhunter chess960 \
+          for v in six shako horde doublechess musketeer berolina falconhunter chess960 \
                    reallybadchess kingofthehill threecheck all grasshopper \
                    chancellor archbishop amazon nightrider camel zebra cannon; do
             ./bin/engine-$v --version

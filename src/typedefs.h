@@ -40,6 +40,12 @@ enum PieceType {
     PIECE_WAZIR,
     PIECE_FERZ,
     PIECE_COMMONER,
+    /* Musketeer Chess pieces. */
+    PIECE_LEOPARD,
+    PIECE_UNICORN,
+    PIECE_HAWK,
+    PIECE_FORTRESS,
+    PIECE_SPIDER,
     PIECE_TYPE_COUNT
 };
 
@@ -108,6 +114,12 @@ typedef struct {
     /* Falcon-Hunter reserve state: [color][0 = falcon, 1 = hunter]. */
     uint8_t fairyInHand[2][2];
     uint8_t lostMajors[2];
+
+    /* Musketeer reserve state: [color][slot].
+     * `musketeerGate` is the file (0..7) whose back-rank piece is the gate
+     * helper, or SQ_NONE when the piece has gated or been lost. */
+    uint8_t musketeerType[2][2];
+    int8_t musketeerGate[2][2];
 } Board;
 
 enum GameResult {

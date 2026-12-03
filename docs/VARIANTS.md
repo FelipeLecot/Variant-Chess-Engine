@@ -190,6 +190,7 @@ Variant state is appended after the six standard fields as a seventh token:
 ;checks=20          three-check counters: white, black
 ;fh=1111;lm=0,0     Falcon-Hunter in hand (Wf, Wh, Bf, Bh) and lost majors
 ;ep=e3,e4,e5        every square crossed by a multi-step pawn push
+;m=Cb,Sd,cg,sf      Musketeer pieces and gate files
 ```
 
 ## Move notation
@@ -220,6 +221,20 @@ from their starting rank; a pawn that crosses several squares may be taken en
 passant on any of them. Each king may castle with the two rooks on its own half
 of the board. The castling field uses Shredder letters for all four rooks per
 side, and a multi-step push appends `;ep=` with every crossed square.
+
+## `musketeer`
+
+```text
+rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 ;m=Cb,Sd,cg,sf
+```
+
+Musketeer Chess 1.0 by Zied Haddad. The 8x8 play area is standard chess. Each
+side selects two of ten musketeer pieces and stores them behind its back rank.
+A stored piece gates in automatically when its gate helper first leaves its
+home square; if the helper is captured first, the stored piece is lost. Pawns
+may promote to either selected musketeer piece. The `;m=` extension lists the
+four stored pieces and their gate files: white first, white second, black
+first, black second.
 
 ## `berolina`
 

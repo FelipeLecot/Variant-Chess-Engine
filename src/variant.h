@@ -36,6 +36,7 @@ typedef struct {
     uint8_t leapGroup;
     uint8_t rayGroup;
     uint16_t rayMask;
+    uint8_t maxRange; /* rider range; 0 = unlimited */
     uint16_t forwardMask[2];
     uint16_t backwardMask[2];
 } PieceMoveSpec;
@@ -49,6 +50,7 @@ typedef struct {
     uint8_t leapGroup;
     uint8_t rayGroup;
     uint16_t rayMask; /* bit i = ray-group direction i               */
+    uint8_t maxRange; /* rider range; 0 = unlimited                  */
     uint16_t forwardMask[2];  /* per color, for directional riders */
     uint16_t backwardMask[2];
     PieceMoveSpec extraMoves[4];
@@ -104,6 +106,7 @@ typedef struct {
     int8_t eliminationWinner; /* color that wins by elimination            */
     bool falconHunter;      /* reserve entry rules                       */
     bool threeCheck;        /* track checks and win at three             */
+    bool musketeer;         /* two reserve pieces gate from the back rank */
     uint8_t defaultDepth;   /* per-mode search default, 0 = engine default */
     StartMode startMode;
     uint8_t randomPool[16]; /* piece types for START_RANDOM_ARMY         */

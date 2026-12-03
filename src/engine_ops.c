@@ -70,10 +70,18 @@ static void addGameOverFields(cJSON *json, Board *board) {
 }
 
 char *engineStart(const char *requestJson) {
-    (void)requestJson;
     engineInit();
 
-    Board board = boardStart();
+    bool randomMusketeer = false;
+    cJSON *body = requestJson ? cJSON_Parse(requestJson) : NULL;
+    if (body) {
+        cJSON *field = cJSON_GetObjectItemCaseSensitive(body, "randomMusketeer");
+        if (field && cJSON_IsBool(field)) randomMusketeer = cJSON_IsTrue(field);
+        cJSON_Delete(body);
+    }
+
+    Board board = VARIANT.rules.musketeer && randomMusketeer
+        ? boardStartMusketeerRandom() : boardStart();
     char fen[FEN_MAX];
     boardToFen(&board, fen, sizeof(fen));
 

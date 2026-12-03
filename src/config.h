@@ -29,6 +29,10 @@
 #define VARIANT_ID   "doublechess"
 #define BOARD_FILES  16
 #define BOARD_RANKS  12
+#elif defined(VARIANT_MUSKETEER)
+#define VARIANT_ID   "musketeer"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
 #elif defined(VARIANT_BEROLINA)
 #define VARIANT_ID   "berolina"
 #define BOARD_FILES  8

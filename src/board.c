@@ -62,6 +62,32 @@ static void moveKingRaw(Board *board, int color, int from, int to) {
     }
 }
 
+static int musketeerSlotAtFile(const Board *board, int color, int file) {
+    for (int slot = 0; slot < 2; slot++) {
+        if (board->musketeerType[color][slot] != PIECE_NONE
+            && board->musketeerGate[color][slot] == file)
+            return slot;
+    }
+    return -1;
+}
+
+static void removeMusketeerAtFile(Board *board, int color, int file) {
+    int slot = musketeerSlotAtFile(board, color, file);
+    if (slot < 0) return;
+    board->musketeerType[color][slot] = PIECE_NONE;
+    board->musketeerGate[color][slot] = SQ_NONE;
+}
+
+static void gateMusketeerAt(Board *board, int color, int file, int sq) {
+    if (sq == SQ_NONE || board->squares[sq] != SQUARE_EMPTY) return;
+    int slot = musketeerSlotAtFile(board, color, file);
+    if (slot < 0) return;
+    int type = board->musketeerType[color][slot];
+    board->musketeerType[color][slot] = PIECE_NONE;
+    board->musketeerGate[color][slot] = SQ_NONE;
+    addPieceRaw(board, sq, color, type);
+}
+
 void boardClear(Board *board) {
     memset(board, 0, sizeof(*board));
     memset(board->squares, SQUARE_EMPTY, sizeof(board->squares));
@@ -80,6 +106,10 @@ void boardClear(Board *board) {
                 board->castlingRookHome[color][king][side] = VARIANT.castling.enabled
                     ? VARIANT.castling.rookHome[color][king][side] : SQ_NONE;
             }
+        }
+        for (int slot = 0; slot < 2; slot++) {
+            board->musketeerType[color][slot] = PIECE_NONE;
+            board->musketeerGate[color][slot] = SQ_NONE;
         }
     }
 }
@@ -162,7 +192,8 @@ static Bitboard componentAttacks(const Board *board, const PieceMoveSpec *compon
             return leaperAttacks(component->leapGroup, sq);
 
         case MOVEMENT_RIDER:
-            return riderAttacks(component->rayGroup, sq, component->rayMask, board->all);
+            return riderAttacksRange(component->rayGroup, sq, component->rayMask,
+                                     board->all, component->maxRange);
 
         case MOVEMENT_CANNON:
             return cannonAttacks(component->rayGroup, sq, component->rayMask, board->all);
@@ -216,6 +247,7 @@ Bitboard attacksBy(const Board *board, int color) {
                 .leapGroup = spec->leapGroup,
                 .rayGroup = spec->rayGroup,
                 .rayMask = spec->rayMask,
+                .maxRange = spec->maxRange,
                 .forwardMask = { spec->forwardMask[0], spec->forwardMask[1] },
                 .backwardMask = { spec->backwardMask[0], spec->backwardMask[1] },
             };
@@ -271,6 +303,7 @@ void makeMove(Board *board, const Move *move) {
     int capturedType = move->captured;
     int movingKingSlot = movingType == PIECE_KING
         ? kingSlotAt(board, us, from) : -1;
+    bool wasInCheck = VARIANT.rules.musketeer && inCheck(board, us);
 
     /* Remove the state fields from the hash; they are re-added at the end. */
     board->hash ^= zobSideKey();
@@ -357,6 +390,30 @@ void makeMove(Board *board, const Move *move) {
                     castling &= (uint16_t)~VARIANT.castling.rightBit[them][king][side];
     }
     board->castling = castling;
+
+    /* Musketeer gating. A stored piece enters on the back-rank square its gate
+     * helper vacates; a gate helper captured before entry loses its stored
+     * piece. Castling can vacate both the king and rook squares, but the setup
+     * rules forbid storing one piece behind each. */
+    if (VARIANT.rules.musketeer) {
+        int homeRank = us == WHITE ? 0 : BOARD_RANKS - 1;
+        int themHomeRank = them == WHITE ? 0 : BOARD_RANKS - 1;
+        if (capturedType != PIECE_NONE && squareRank(to) == themHomeRank)
+            removeMusketeerAtFile(board, them, squareFile(to));
+        if (squareRank(from) == homeRank) {
+            /* A king gate helper that moves out of check without capturing
+             * the attacker loses its stored piece instead of gating. */
+            if (movingType == PIECE_KING && wasInCheck && capturedType == PIECE_NONE)
+                removeMusketeerAtFile(board, us, squareFile(from));
+            else
+                gateMusketeerAt(board, us, squareFile(from), from);
+        }
+        if ((move->flags & MOVE_CASTLE) && move->castleRookFrom != SQUARE_EMPTY
+            && squareRank(move->castleRookFrom) == homeRank) {
+            gateMusketeerAt(board, us, squareFile(move->castleRookFrom),
+                            move->castleRookFrom);
+        }
+    }
 
     /* A multi-step pawn push can be captured en passant on any square it
      * crossed. The standard FEN field carries the first one; the rest live in

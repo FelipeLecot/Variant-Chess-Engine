@@ -4,6 +4,18 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- `musketeer`: Musketeer Chess 1.0 with ten selectable fairy pieces. Two chosen
+  pieces per side wait behind the back rank and gate in automatically when their
+  gate helper first moves; a captured helper loses the stored piece.
+- Leopard, Musketeer Cannon, Unicorn, Dragon, Elephant, Hawk, Fortress and Spider
+  movement, plus promotion to either selected piece.
+- `;m=` FEN extension for the four stored pieces and gate files.
+- Range-limited riders (`PieceSpec.maxRange`) and the new leaper groups.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

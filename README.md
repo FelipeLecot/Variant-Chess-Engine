@@ -18,6 +18,7 @@ generation, search, or evaluation.
 | `shako` | 10x10 | cannon, elephant | full Shako, six promotion choices, castling |
 | `horde` | 8x8 | standard army + 36 white pawns | White has no king; Black wins by taking every pawn |
 | `doublechess` | 16x12 | two complete armies | two kings per side; mate either one; up-to-four pawn step; per-half castling |
+| `musketeer` | 8x8 | standard army + 2 chosen fairy pieces | 10-piece selection, gating, promotion to chosen pieces |
 | `berolina` | 8x8 | Berolina pawns | diagonal push, straight capture, en passant |
 | `falconhunter` | 8x8 | falcon, hunter | reserve entry after a major piece is lost |
 | `chess960` | 8x8 | standard army | random back rank, 960 castling |
@@ -148,6 +149,7 @@ three-check results.
 | `shako` | 58 | 3,422 | 189,146 | - |
 | `horde` | 8 | 128 | - | - |
 | `doublechess` | 72 | 5,184 | 389,450 | - |
+| `musketeer` | 20 | 400 | 8,862 | - |
 | `berolina` | 30 | - | - | - |
 | `falconhunter` | 20 | - | - | - |
 | `kingofthehill` | 20 | - | - | - |
@@ -223,8 +225,8 @@ Create a release the same way as the other engines: bump `VERSION`, update
 
 ```sh
 make release
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 Platforms should pin a tag, never a branch. The tarball name carries both the variant and

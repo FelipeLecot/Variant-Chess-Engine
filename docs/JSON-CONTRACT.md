@@ -32,6 +32,7 @@ Variant state can be appended as a seventh token:
 ;checks=20          three-check counters
 ;fh=1111;lm=0,0     Falcon-Hunter reserves and lost major counts
 ;ep=e3,e4,e5        every square crossed by a multi-step pawn push
+;m=Cb,Sd,cg,sf      Musketeer pieces and gate files
 ```
 
 ## Move notation

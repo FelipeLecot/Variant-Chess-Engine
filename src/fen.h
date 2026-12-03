@@ -15,5 +15,7 @@ void boardToFen(const Board *board, char *out, size_t outSize);
 
 Board boardFromFen(const char *fen);
 Board boardStart(void);
+/* Random pair and gate columns for Musketeer Chess. */
+Board boardStartMusketeerRandom(void);
 
 #endif

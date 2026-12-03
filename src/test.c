@@ -240,6 +240,12 @@ static Board mirrorBoard(const Board *source) {
         mirror.lostMajors[color ^ 1] = source->lostMajors[color];
         for (int f = 0; f < 2; f++)
             mirror.fairyInHand[color ^ 1][f] = source->fairyInHand[color][f];
+        for (int slot = 0; slot < 2; slot++) {
+            mirror.musketeerType[color ^ 1][slot] = source->musketeerType[color][slot];
+            int gate = source->musketeerGate[color][slot];
+            mirror.musketeerGate[color ^ 1][slot] =
+                gate == SQ_NONE ? SQ_NONE : (int8_t)(BOARD_FILES - 1 - gate);
+        }
     }
     mirror.epSquare = (int16_t)mirrorSquare(source->epSquare);
     mirror.epVictimSquare = (int16_t)mirrorSquare(source->epVictimSquare);
@@ -477,6 +483,91 @@ static void test_double_chess_castling(void) {
     TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(5, 0)));
 }
 
+static void test_musketeer_gating(void) {
+    if (strcmp(VARIANT_ID, "musketeer") != 0) return;
+
+    Board board = boardFromFen(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 ;m=Cb,Sd,cg,sf");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "b1c3", &move));
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_CANNON, boardPieceType(&after, fileRankSquare(1, 0)));
+    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, after.musketeerType[WHITE][1]);
+}
+
+static void test_musketeer_gate_loss(void) {
+    if (strcmp(VARIANT_ID, "musketeer") != 0) return;
+
+    Board board = boardFromFen(
+        "4k3/8/8/8/8/8/b7/1N2K3 b - - 0 1 ;m=Cb,Sd,-,-");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "a2b1", &move));
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(SQ_NONE, after.musketeerGate[WHITE][0]);
+}
+
+static void test_musketeer_promotion(void) {
+    if (strcmp(VARIANT_ID, "musketeer") != 0) return;
+
+    Board board = boardFromFen(
+        "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1 ;m=Sb,Td,-,-");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "b7b8s", &move));
+    TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, move.promotion);
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, boardPieceType(&after, fileRankSquare(1, 7)));
+}
+
+static void test_musketeer_king_gate_check(void) {
+    if (strcmp(VARIANT_ID, "musketeer") != 0) return;
+
+    /* Moving out of check without capturing the attacker loses the gate. */
+    Board board = boardFromFen(
+        "4k3/8/8/8/7q/8/8/4K3 w - - 0 1 ;m=Se,-,-,-");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e1d2", &move));
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, after.squares[fileRankSquare(4, 0)]);
+
+    /* Capturing the attacker still gates. */
+    board = boardFromFen("4k3/8/8/8/8/8/4q3/4K3 w - - 0 1 ;m=Se,-,-,-");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e1e2", &move));
+    after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, boardPieceType(&after, fileRankSquare(4, 0)));
+}
+
+static void test_musketeer_random_setup(void) {
+    if (strcmp(VARIANT_ID, "musketeer") != 0) return;
+
+    Board board = boardStartMusketeerRandom();
+    TEST_ASSERT_NOT_EQUAL(PIECE_NONE, board.musketeerType[WHITE][0]);
+    TEST_ASSERT_NOT_EQUAL(PIECE_NONE, board.musketeerType[WHITE][1]);
+    TEST_ASSERT_NOT_EQUAL(PIECE_NONE, board.musketeerType[BLACK][0]);
+    TEST_ASSERT_NOT_EQUAL(PIECE_NONE, board.musketeerType[BLACK][1]);
+    TEST_ASSERT_NOT_EQUAL(board.musketeerGate[WHITE][0], board.musketeerGate[WHITE][1]);
+    TEST_ASSERT_NOT_EQUAL(board.musketeerGate[BLACK][0], board.musketeerGate[BLACK][1]);
+
+    char fen[FEN_MAX];
+    boardToFen(&board, fen, sizeof(fen));
+    Board again = boardFromFen(fen);
+    for (int color = 0; color < 2; color++) {
+        for (int slot = 0; slot < 2; slot++) {
+            TEST_ASSERT_EQUAL_INT(board.musketeerType[color][slot],
+                                  again.musketeerType[color][slot]);
+            TEST_ASSERT_EQUAL_INT(board.musketeerGate[color][slot],
+                                  again.musketeerGate[color][slot]);
+        }
+    }
+}
+
 static void test_fairy_movement(void) {
     Move move;
     char fen[128];
@@ -590,8 +681,13 @@ static void test_all_pieces_present(void) {
     Board board = boardStart();
     for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
         TEST_ASSERT_TRUE(pieceSpec(type)->present);
-        TEST_ASSERT_TRUE(bbPopcount(board.pieces[WHITE][type]) > 0);
-        TEST_ASSERT_TRUE(bbPopcount(board.pieces[BLACK][type]) > 0);
+        /* The fixed showcase position predates the Musketeer pieces; the
+         * editor can still place them, so only the original glyphs must be on
+         * the start board. */
+        if (type < PIECE_LEOPARD) {
+            TEST_ASSERT_TRUE(bbPopcount(board.pieces[WHITE][type]) > 0);
+            TEST_ASSERT_TRUE(bbPopcount(board.pieces[BLACK][type]) > 0);
+        }
     }
 }
 
@@ -634,6 +730,11 @@ int main(void) {
     RUN_TEST(test_double_chess_pawns);
     RUN_TEST(test_double_chess_two_kings);
     RUN_TEST(test_double_chess_castling);
+    RUN_TEST(test_musketeer_gating);
+    RUN_TEST(test_musketeer_gate_loss);
+    RUN_TEST(test_musketeer_promotion);
+    RUN_TEST(test_musketeer_king_gate_check);
+    RUN_TEST(test_musketeer_random_setup);
     RUN_TEST(test_fairy_movement);
     RUN_TEST(test_elimination_result);
     RUN_TEST(test_king_of_the_hill_result);

@@ -35,13 +35,26 @@ static bool isPromotionRank(const PawnRules *rules, int color, int sq) {
 
 /* A pawn move either expands into one move per promotion choice or stays a
  * single ordinary move. */
-static int addPawnMove(Move *moves, int count, int max,
+static int addPawnMove(const Board *board, Move *moves, int count, int max,
                        int from, int to, int captured, int flags, int color,
                        const PawnRules *rules, int pawnType) {
     if (isPromotionRank(rules, color, to)) {
         for (int i = 0; i < rules->promotionTypeCount; i++) {
             count = addMove(moves, count, max, from, to, pawnType, captured,
                             rules->promotionTypes[i], flags | MOVE_PROMOTION);
+        }
+        if (VARIANT.rules.musketeer) {
+            for (int slot = 0; slot < 2; slot++) {
+                int type = board->musketeerType[color][slot];
+                if (type == PIECE_NONE) continue;
+                bool already = false;
+                for (int i = 0; i < rules->promotionTypeCount; i++)
+                    if (rules->promotionTypes[i] == type) already = true;
+                if (!already) {
+                    count = addMove(moves, count, max, from, to, pawnType, captured,
+                                    type, flags | MOVE_PROMOTION);
+                }
+            }
         }
     } else {
         count = addMove(moves, count, max, from, to, pawnType, captured,
@@ -64,7 +77,7 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
         bool promotes = isPromotionRank(rules, us, one);
         if (capturesOnly && !promotes) continue;
 
-        count = addPawnMove(moves, count, max, from, one, PIECE_NONE, 0, us,
+        count = addPawnMove(board, moves, count, max, from, one, PIECE_NONE, 0, us,
                             rules, pieceType);
 
         int maxStep = rules->maxInitialStep
@@ -90,12 +103,12 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
 
         int target = board->squares[to];
         if (target != SQUARE_EMPTY && pieceCodeColor(target) == them) {
-            count = addPawnMove(moves, count, max, from, to,
+            count = addPawnMove(board, moves, count, max, from, to,
                                 pieceCodeType(target), MOVE_CAPTURE, us, rules,
                                 pieceType);
         } else if (rules->enPassant && bbTest(board->epTargets, to)
                    && board->epVictimSquare != SQ_NONE) {
-            count = addPawnMove(moves, count, max, from, to,
+            count = addPawnMove(board, moves, count, max, from, to,
                                 PIECE_PAWN, MOVE_CAPTURE | MOVE_ENPASSANT, us, rules,
                                 pieceType);
         }
@@ -132,10 +145,11 @@ static int generateJumpMoves(const Board *board, int from, int color, int pieceT
 }
 
 static int generateRider(const Board *board, int from, int color, int pieceType,
-                         int rayGroup, uint16_t mask, Move *moves, int count, int max,
+                         int rayGroup, uint16_t mask, int maxRange,
+                         Move *moves, int count, int max,
                          bool capturesOnly) {
     return addTargetMoves(board, from, color, pieceType,
-                          riderAttacks(rayGroup, from, mask, board->all),
+                          riderAttacksRange(rayGroup, from, mask, board->all, maxRange),
                           moves, count, max, capturesOnly);
 }
 
@@ -191,7 +205,8 @@ static int generateComponent(const Board *board, int from, int color, int pieceT
 
         case MOVEMENT_RIDER:
             return generateRider(board, from, color, pieceType, component->rayGroup,
-                                 component->rayMask, moves, count, max, capturesOnly);
+                                 component->rayMask, component->maxRange, moves, count,
+                                 max, capturesOnly);
 
         case MOVEMENT_CANNON:
             return generateCannon(board, from, color, pieceType, component->rayGroup,
@@ -353,6 +368,7 @@ int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesO
                 .leapGroup = spec->leapGroup,
                 .rayGroup = spec->rayGroup,
                 .rayMask = spec->rayMask,
+                .maxRange = spec->maxRange,
                 .forwardMask = { spec->forwardMask[0], spec->forwardMask[1] },
                 .backwardMask = { spec->backwardMask[0], spec->backwardMask[1] },
             };

@@ -54,9 +54,17 @@ char promotionLetter(int type) {
         case PIECE_ROOK:     return 'r';
         case PIECE_BISHOP:   return 'b';
         case PIECE_KNIGHT:   return 'n';
-        case PIECE_CANNON:   return 'c';
-        case PIECE_ELEPHANT: return 'e';
-        default:             return '?';
+        case PIECE_CANNON:     return 'c';
+        case PIECE_ELEPHANT:   return 'e';
+        case PIECE_CHANCELLOR: return 'l';
+        case PIECE_ARCHBISHOP: return 'a';
+        case PIECE_AMAZON:     return 'z';
+        case PIECE_LEOPARD:    return 's';
+        case PIECE_UNICORN:    return 'u';
+        case PIECE_HAWK:       return 'v';
+        case PIECE_FORTRESS:   return 'y';
+        case PIECE_SPIDER:     return 't';
+        default:               return '?';
     }
 }
 
@@ -68,6 +76,14 @@ int promotionTypeFromLetter(char letter) {
         case 'n': return PIECE_KNIGHT;
         case 'c': return PIECE_CANNON;
         case 'e': return PIECE_ELEPHANT;
+        case 'l': return PIECE_CHANCELLOR;
+        case 'a': return PIECE_ARCHBISHOP;
+        case 'z': return PIECE_AMAZON;
+        case 's': return PIECE_LEOPARD;
+        case 'u': return PIECE_UNICORN;
+        case 'v': return PIECE_HAWK;
+        case 'y': return PIECE_FORTRESS;
+        case 't': return PIECE_SPIDER;
         default:  return -1;
     }
 }

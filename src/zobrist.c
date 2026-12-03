@@ -60,6 +60,12 @@ uint64_t zobStateKey(const Board *board) {
                | ((uint64_t)board->lostMajors[WHITE] << 8)
                | ((uint64_t)board->lostMajors[BLACK] << 16));
     for (int color = 0; color < 2; color++) {
+        for (int slot = 0; slot < 2; slot++) {
+            key ^= mix((uint64_t)board->musketeerType[color][slot] + 0x600
+                       + ((uint64_t)(color * 2 + slot) << 8));
+            key ^= mix((uint64_t)(uint8_t)board->musketeerGate[color][slot] + 0x700
+                       + ((uint64_t)(color * 2 + slot) << 8));
+        }
         for (int king = 0; king < MAX_KINGS; king++) {
             key ^= mix((uint64_t)(uint8_t)board->castlingKingHome[color][king]
                        + 0x200 + ((uint64_t)(color * MAX_KINGS + king) << 8));

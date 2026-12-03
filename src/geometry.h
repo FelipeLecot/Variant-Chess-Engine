@@ -42,6 +42,9 @@ int rayGroupCount(void);
 Bitboard leaperAttacks(int leapGroup, int sq);
 Bitboard rayAttacks(int rayGroup, int sq, int dir, Bitboard occupancy);
 Bitboard riderAttacks(int rayGroup, int sq, uint16_t mask, Bitboard occupancy);
+/* Ray attacks truncated after `maxRange` squares. maxRange 0 = unlimited. */
+Bitboard riderAttacksRange(int rayGroup, int sq, uint16_t mask, Bitboard occupancy,
+                           int maxRange);
 
 /* Cannon: quiet rook-like moves plus the first occupied square after exactly
  * one screen, in every direction selected by mask. */
