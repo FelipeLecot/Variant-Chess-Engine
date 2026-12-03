@@ -233,8 +233,10 @@ side selects two of ten musketeer pieces and stores them behind its back rank.
 A stored piece gates in automatically when its gate helper first leaves its
 home square; if the helper is captured first, the stored piece is lost. Pawns
 may promote to either selected musketeer piece. The `;m=` extension lists the
-four stored pieces and their gate files: white first, white second, black
-first, black second.
+four selected pieces and their gate files: white first, white second, black
+first, black second. A token ending in `-` (for example `C-`) keeps the selected
+type for promotion but means its gate is gone because the piece entered or was
+lost.
 
 ## `berolina`
 

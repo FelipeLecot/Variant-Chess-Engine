@@ -493,8 +493,15 @@ static void test_musketeer_gating(void) {
     Board after = board;
     makeMove(&after, &move);
     TEST_ASSERT_EQUAL_INT(PIECE_CANNON, boardPieceType(&after, fileRankSquare(1, 0)));
-    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_CANNON, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(SQ_NONE, after.musketeerGate[WHITE][0]);
     TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, after.musketeerType[WHITE][1]);
+
+    char fen[FEN_MAX];
+    boardToFen(&after, fen, sizeof(fen));
+    Board again = boardFromFen(fen);
+    TEST_ASSERT_EQUAL_INT(PIECE_CANNON, again.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(SQ_NONE, again.musketeerGate[WHITE][0]);
 }
 
 static void test_musketeer_gate_loss(void) {
@@ -506,7 +513,7 @@ static void test_musketeer_gate_loss(void) {
     TEST_ASSERT_TRUE(parseUciMove(&board, "a2b1", &move));
     Board after = board;
     makeMove(&after, &move);
-    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_CANNON, after.musketeerType[WHITE][0]);
     TEST_ASSERT_EQUAL_INT(SQ_NONE, after.musketeerGate[WHITE][0]);
 }
 
@@ -533,7 +540,8 @@ static void test_musketeer_king_gate_check(void) {
     TEST_ASSERT_TRUE(parseUciMove(&board, "e1d2", &move));
     Board after = board;
     makeMove(&after, &move);
-    TEST_ASSERT_EQUAL_INT(PIECE_NONE, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_LEOPARD, after.musketeerType[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(SQ_NONE, after.musketeerGate[WHITE][0]);
     TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, after.squares[fileRankSquare(4, 0)]);
 
     /* Capturing the attacker still gates. */

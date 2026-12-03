@@ -74,7 +74,7 @@ static int musketeerSlotAtFile(const Board *board, int color, int file) {
 static void removeMusketeerAtFile(Board *board, int color, int file) {
     int slot = musketeerSlotAtFile(board, color, file);
     if (slot < 0) return;
-    board->musketeerType[color][slot] = PIECE_NONE;
+    /* Keep the selected type for pawn promotion; the gate is gone. */
     board->musketeerGate[color][slot] = SQ_NONE;
 }
 
@@ -83,7 +83,6 @@ static void gateMusketeerAt(Board *board, int color, int file, int sq) {
     int slot = musketeerSlotAtFile(board, color, file);
     if (slot < 0) return;
     int type = board->musketeerType[color][slot];
-    board->musketeerType[color][slot] = PIECE_NONE;
     board->musketeerGate[color][slot] = SQ_NONE;
     addPieceRaw(board, sq, color, type);
 }

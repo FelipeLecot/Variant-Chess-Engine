@@ -336,8 +336,8 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
                                 break;
                             }
                         }
-                        int file = (unsigned char)item[1] - 'a';
-                        if (type >= 0 && file >= 0 && file < BOARD_FILES) {
+                        int file = item[1] == '-' ? SQ_NONE : (unsigned char)item[1] - 'a';
+                        if (type >= 0 && (file == SQ_NONE || (file >= 0 && file < BOARD_FILES))) {
                             int color = index / 2;
                             int slot = index % 2;
                             board->musketeerType[color][slot] = (uint8_t)type;
@@ -510,15 +510,18 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
                     used += (size_t)snprintf(out + used, outSize - used, ",");
                 int type = board->musketeerType[color][slot];
                 int gate = board->musketeerGate[color][slot];
-                if (type == PIECE_NONE || gate == SQ_NONE) {
+                if (type == PIECE_NONE) {
                     used += (size_t)snprintf(out + used, outSize - used, "-");
                     continue;
                 }
                 char letter = pieceSpec(type)->letter;
                 if (color == BLACK)
                     letter = (char)tolower((unsigned char)letter);
-                used += (size_t)snprintf(out + used, outSize - used, "%c%c",
-                                         letter, 'a' + gate);
+                if (gate == SQ_NONE)
+                    used += (size_t)snprintf(out + used, outSize - used, "%c-", letter);
+                else
+                    used += (size_t)snprintf(out + used, outSize - used, "%c%c",
+                                             letter, 'a' + gate);
             }
         }
     }
