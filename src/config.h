@@ -25,10 +25,10 @@
 #define VARIANT_ID   "horde"
 #define BOARD_FILES  8
 #define BOARD_RANKS  8
-#elif defined(VARIANT_DUNSANY)
-#define VARIANT_ID   "dunsany"
-#define BOARD_FILES  8
-#define BOARD_RANKS  8
+#elif defined(VARIANT_DOUBLECHESS)
+#define VARIANT_ID   "doublechess"
+#define BOARD_FILES  16
+#define BOARD_RANKS  12
 #elif defined(VARIANT_BEROLINA)
 #define VARIANT_ID   "berolina"
 #define BOARD_FILES  8
@@ -98,19 +98,24 @@
 /* Number of 64-bit words needed for one bitboard. */
 #define BB_WORDS ((NUM_SQUARES + 63) / 64)
 
-/* Hard cap on generated moves from one position. Shako's widest legal
- * positions stay well under this. */
-#define MAX_MOVES 256
+/* Hard cap on generated moves from one position. Double Chess has two full
+ * armies per side, so its widest positions need more than Shako's. */
+#define MAX_MOVES 512
 
 #define MAX_SEARCH_DEPTH 64
+
+/* A side may have more than one royal king (Double Chess has two). */
+#define MAX_KINGS 2
 
 /* Longest straight/diagonal ray on a rectangular board. A ray never contains
  * the source square, so the longest one has MAX_RAY_LEN - 1 squares. */
 #define MAX_RAY_LEN ((BOARD_FILES > BOARD_RANKS) ? BOARD_FILES : BOARD_RANKS)
 
 /* A ray's blocker pattern excludes its endpoint (always attacked), so a ray of
- * length L needs L-1 bits. The longest L is MAX_RAY_LEN - 1. */
-#define MAX_RAY_PATTERN_BITS ((MAX_RAY_LEN > 2) ? (MAX_RAY_LEN - 2) : 1)
+ * length L needs L-1 bits. The longest L is MAX_RAY_LEN - 1. Very long rays
+ * (Double Chess) fall back to a scan instead of a 2^14-entry table. */
+#define RAY_TABLE_BITS ((MAX_RAY_LEN - 2) > 10 ? 10 : ((MAX_RAY_LEN > 2) ? (MAX_RAY_LEN - 2) : 1))
+#define MAX_RAY_PATTERN_BITS RAY_TABLE_BITS
 #define MAX_RAY_PATTERNS     (1u << MAX_RAY_PATTERN_BITS)
 
 /* Bounds for variant-provided direction / leap / ray group tables. */

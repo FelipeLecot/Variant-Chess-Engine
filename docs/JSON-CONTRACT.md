@@ -31,6 +31,7 @@ Variant state can be appended as a seventh token:
 ```
 ;checks=20          three-check counters
 ;fh=1111;lm=0,0     Falcon-Hunter reserves and lost major counts
+;ep=e3,e4,e5        every square crossed by a multi-step pawn push
 ```
 
 ## Move notation
@@ -47,6 +48,11 @@ Chess960 castling may be written as king-takes-rook, for example `b1a1`.
 
 Both return `{"status":"ok"}`. `/ready` is identical because the engine has no
 downstream dependency.
+
+## `POST /start`
+
+Request: `{}`. Response: `{"position": "<fen>"}`. Returns the fixed start, or a fresh
+random start for `chess960` and `reallybadchess`.
 
 ## `POST /legal-moves`
 
@@ -70,7 +76,7 @@ Response:
 ```
 
 - `gameOver`: `null`, `"checkmate"`, `"stalemate"`, `"draw"`, or `"win"`.
-  `"win"` is used for Horde/Dunsany elimination, King of the Hill and
+  `"win"` is used for Horde elimination, King of the Hill and
   three-check finishes.
 - `winner`: `"white"`, `"black"`, or `null`.
 - `inCheck`: informational; it never gates move legality.
@@ -155,6 +161,7 @@ Response:
 
 ```
 wasm_init()
+wasm_start(requestJson)       -> char*
 wasm_legal_moves(requestJson) -> char*
 wasm_analyze(requestJson)     -> char*
 wasm_apply_move(requestJson)  -> char*

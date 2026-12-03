@@ -128,14 +128,15 @@ const VariantDef VARIANT = {
 
     .castling = {
         .enabled = true,
-        .kingHome = { SQ(5, 1), SQ(5, 8) },
+        .kingCount = { 1, 1 },
+        .kingHome = { { SQ(5, 1), SQ_NONE }, { SQ(5, 8), SQ_NONE } },
         .rookHome = {
-            { SQ(8, 1), SQ(1, 1) },  /* white kingside i2, queenside b2 */
-            { SQ(8, 8), SQ(1, 8) }   /* black kingside i9, queenside b9 */
+            { { SQ(8, 1), SQ(1, 1) }, { SQ_NONE, SQ_NONE } },  /* i2 / b2 */
+            { { SQ(8, 8), SQ(1, 8) }, { SQ_NONE, SQ_NONE } }   /* i9 / b9 */
         },
         .rightBit = {
-            { CASTLE_WK, CASTLE_WQ },
-            { CASTLE_BK, CASTLE_BQ }
+            { { CASTLE_WK, CASTLE_WQ }, { 0, 0 } },
+            { { CASTLE_BK, CASTLE_BQ }, { 0, 0 } }
         }
     }
 };

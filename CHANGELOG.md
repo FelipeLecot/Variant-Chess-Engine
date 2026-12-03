@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- `doublechess`: Hayward Double Chess on 16x12 with two complete armies and two
+  royal kings per side. Mate either king to win. Pawns may open one to four
+  squares and can be taken en passant on any crossed square. Each king castles
+  with the two rooks on its own half.
+- Multi-king board state, per-king castling rights, multi-step en-passant targets
+  (`;ep=...`), and 16x12 ray scanning for rays too long for the blocker table.
+- `POST /start` / `wasm_start` returns a fixed or fresh random start position.
+
+### Removed
+
+- `dunsany` is no longer built or served. Horde remains the kingless pawn-army
+  mode.
+
 ## [0.3.1] - 2026-12-02
 
 ### Changed

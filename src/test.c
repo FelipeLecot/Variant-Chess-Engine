@@ -23,7 +23,7 @@ static int expectedStartMoves(void) {
     if (strcmp(VARIANT_ID, "six") == 0) return 10;
     if (strcmp(VARIANT_ID, "shako") == 0) return 58;
     if (strcmp(VARIANT_ID, "horde") == 0) return 8;
-    if (strcmp(VARIANT_ID, "dunsany") == 0) return 20;
+    if (strcmp(VARIANT_ID, "doublechess") == 0) return 72;
     if (strcmp(VARIANT_ID, "berolina") == 0) return 30;
     if (strcmp(VARIANT_ID, "falconhunter") == 0) return 20;
     if (strcmp(VARIANT_ID, "kingofthehill") == 0) return 20;
@@ -84,10 +84,13 @@ static void test_start_position_pieces(void) {
     TEST_ASSERT_EQUAL_INT(1, board.fullmoves);
 
     for (int color = 0; color < 2; color++) {
+        bool anyKing = false;
+        for (int king = 0; king < MAX_KINGS; king++)
+            if (board.kingSquare[color][king] != SQ_NONE) anyKing = true;
         if (VARIANT.rules.kingless[color]) {
-            TEST_ASSERT_EQUAL_INT(SQ_NONE, board.kingSquare[color]);
+            TEST_ASSERT_FALSE(anyKing);
         } else {
-            TEST_ASSERT_NOT_EQUAL(SQ_NONE, board.kingSquare[color]);
+            TEST_ASSERT_TRUE(anyKing);
         }
     }
 }
@@ -144,6 +147,7 @@ static void test_promotion_choices(void) {
     int to = fileRankSquare(0, 9);
     const PawnRules *rules = &VARIANT.pawns;
 #else
+    if (BOARD_FILES != 8 || BOARD_RANKS != 8) return;
     int pawnType = -1;
     const PawnRules *rules = NULL;
     if (pieceSpec(PIECE_PAWN)->present) {
@@ -185,6 +189,7 @@ static void test_checkmate_and_stalemate(void) {
     Board mate = boardFromFen("kQ8/2K7/10/10/10/10/10/10/10/10 b - - 0 1");
     Board stale = boardFromFen("k9/2Q7/2K7/10/10/10/10/10/10/10 b - - 0 1");
 #else
+    if (BOARD_FILES != 8 || BOARD_RANKS != 8) return;
     char mateFen[128];
     char staleFen[128];
     if (!pieceSpec(PIECE_QUEEN)->present) return;
@@ -219,25 +224,31 @@ static Board mirrorBoard(const Board *source) {
 
     mirror.turn = (uint8_t)(source->turn ^ 1);
     mirror.castling = 0;
-    if (source->castling & CASTLE_WK) mirror.castling |= CASTLE_BQ;
-    if (source->castling & CASTLE_WQ) mirror.castling |= CASTLE_BK;
-    if (source->castling & CASTLE_BK) mirror.castling |= CASTLE_WQ;
-    if (source->castling & CASTLE_BQ) mirror.castling |= CASTLE_WK;
-    mirror.epSquare = (int8_t)mirrorSquare(source->epSquare);
-    mirror.epVictimSquare = (int8_t)mirrorSquare(source->epVictimSquare);
-    mirror.halfmoves = source->halfmoves;
-    mirror.fullmoves = source->fullmoves;
-
     for (int color = 0; color < 2; color++) {
-        mirror.castlingKingHome[color ^ 1] = (int8_t)mirrorSquare(source->castlingKingHome[color]);
-        for (int side = 0; side < 2; side++)
-            mirror.castlingRookHome[color ^ 1][side ^ 1] =
-                (int8_t)mirrorSquare(source->castlingRookHome[color][side]);
+        for (int king = 0; king < MAX_KINGS; king++) {
+            for (int side = 0; side < 2; side++) {
+                if (source->castling & VARIANT.castling.rightBit[color][king][side])
+                    mirror.castling |= VARIANT.castling.rightBit[color ^ 1][king][side ^ 1];
+            }
+            mirror.castlingKingHome[color ^ 1][king] =
+                (int16_t)mirrorSquare(source->castlingKingHome[color][king]);
+            for (int side = 0; side < 2; side++)
+                mirror.castlingRookHome[color ^ 1][king][side ^ 1] =
+                    (int16_t)mirrorSquare(source->castlingRookHome[color][king][side]);
+        }
         mirror.checkCount[color ^ 1] = source->checkCount[color];
         mirror.lostMajors[color ^ 1] = source->lostMajors[color];
         for (int f = 0; f < 2; f++)
             mirror.fairyInHand[color ^ 1][f] = source->fairyInHand[color][f];
     }
+    mirror.epSquare = (int16_t)mirrorSquare(source->epSquare);
+    mirror.epVictimSquare = (int16_t)mirrorSquare(source->epVictimSquare);
+    mirror.epTargets = bbEmptyValue();
+    for (int sq = 0; sq < NUM_SQUARES; sq++)
+        if (bbTest(source->epTargets, sq))
+            bbSetBit(&mirror.epTargets, mirrorSquare(sq));
+    mirror.halfmoves = source->halfmoves;
+    mirror.fullmoves = source->fullmoves;
 
     boardRecompute(&mirror);
     return mirror;
@@ -412,6 +423,60 @@ static void test_berolina_en_passant(void) {
     TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, boardPieceAt(&board, fileRankSquare(3, 3)));
 }
 
+static void test_double_chess_pawns(void) {
+    if (strcmp(VARIANT_ID, "doublechess") != 0) return;
+
+    Board board = boardFromFen(
+        "4k11/16/16/16/16/16/3p12/16/16/16/4P11/4K11 w - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e2e6", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_DOUBLE_PUSH);
+
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(BLACK, after.turn);
+    TEST_ASSERT_EQUAL_INT(3, bbPopcount(after.epTargets));
+    TEST_ASSERT_TRUE(bbTest(after.epTargets, fileRankSquare(4, 2))); /* e3 */
+    TEST_ASSERT_TRUE(bbTest(after.epTargets, fileRankSquare(4, 3))); /* e4 */
+    TEST_ASSERT_TRUE(bbTest(after.epTargets, fileRankSquare(4, 4))); /* e5 */
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(4, 5), after.epVictimSquare); /* e6 */
+
+    Move ep;
+    TEST_ASSERT_TRUE(parseUciMove(&after, "d6e5", &ep));
+    TEST_ASSERT_TRUE(ep.flags & MOVE_ENPASSANT);
+    Board captured = after;
+    makeMove(&captured, &ep);
+    TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, captured.squares[fileRankSquare(4, 5)]);
+}
+
+static void test_double_chess_two_kings(void) {
+    if (strcmp(VARIANT_ID, "doublechess") != 0) return;
+
+    /* e12 is mated. The m12 king still exists, but every move it could make
+     * leaves e12 in check, so the side has no legal move and loses. */
+    Board board = boardFromFen(
+        "4k7k3/3QQQ10/4K11/16/16/16/16/16/16/16/16/16 b - - 0 1");
+    Move moves[MAX_MOVES];
+    TEST_ASSERT_EQUAL_INT(2, bbPopcount(board.pieces[BLACK][PIECE_KING]));
+    TEST_ASSERT_TRUE(inCheck(&board, BLACK));
+    TEST_ASSERT_EQUAL_INT(0, generateLegalMoves(&board, moves, MAX_MOVES));
+    TEST_ASSERT_EQUAL_INT(WHITE_WIN, gameStatus(&board, 0));
+}
+
+static void test_double_chess_castling(void) {
+    if (strcmp(VARIANT_ID, "doublechess") != 0) return;
+
+    Board board = boardFromFen(
+        "4k11/16/16/16/16/16/16/16/16/16/16/4K2R8 w H - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e1g1", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(6, 0), after.kingSquare[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(5, 0)));
+}
+
 static void test_fairy_movement(void) {
     Move move;
     char fen[128];
@@ -496,18 +561,6 @@ static void test_fairy_movement(void) {
     (void)fen;
 }
 
-static void test_dunsany_pawn_rules(void) {
-    if (strcmp(VARIANT_ID, "dunsany") != 0) return;
-    Board board = boardFromFen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1");
-    Move move;
-    TEST_ASSERT_TRUE(parseUciMove(&board, "a2a3", &move));
-    TEST_ASSERT_FALSE(parseUciMove(&board, "a2a4", &move));
-
-    board = boardFromFen("4k3/7p/8/8/8/8/8/4K3 b - - 0 1");
-    TEST_ASSERT_TRUE(parseUciMove(&board, "h7h6", &move));
-    TEST_ASSERT_TRUE(parseUciMove(&board, "h7h5", &move));
-}
-
 static void test_elimination_result(void) {
     if (VARIANT.rules.winCondition != WIN_ELIMINATION) return;
     Board board = boardFromFen("4k3/8/8/8/8/8/8/8 w - - 0 1");
@@ -578,8 +631,10 @@ int main(void) {
     RUN_TEST(test_berolina_pawn);
     RUN_TEST(test_standard_en_passant);
     RUN_TEST(test_berolina_en_passant);
+    RUN_TEST(test_double_chess_pawns);
+    RUN_TEST(test_double_chess_two_kings);
+    RUN_TEST(test_double_chess_castling);
     RUN_TEST(test_fairy_movement);
-    RUN_TEST(test_dunsany_pawn_rules);
     RUN_TEST(test_elimination_result);
     RUN_TEST(test_king_of_the_hill_result);
     RUN_TEST(test_three_check_result);

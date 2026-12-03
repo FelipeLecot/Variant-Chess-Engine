@@ -74,6 +74,7 @@ typedef struct {
     bool doubleStep;
     bool enPassant;
     uint8_t noDoubleStepMask; /* bit color: that side cannot double-step */
+    uint8_t maxInitialStep;   /* longest first move; 0 means doubleStep ? 2 : 1 */
     uint8_t pushCount[2];
     int8_t pushDir[2][2];
     uint8_t captureCount[2];
@@ -117,9 +118,11 @@ typedef enum {
 typedef struct {
     bool enabled;
     uint8_t style;          /* CastlingStyle */
-    int8_t kingHome[2];
-    int8_t rookHome[2][2]; /* [color][0 = kingside, 1 = queenside] */
-    uint8_t rightBit[2][2]; /* [color][0 = kingside, 1 = queenside] */
+    uint8_t kingCount[2];   /* royal kings per side, usually 1 */
+    int16_t kingHome[2][MAX_KINGS];
+    /* [color][king slot][0 = kingside, 1 = queenside] */
+    int16_t rookHome[2][MAX_KINGS][2];
+    uint16_t rightBit[2][MAX_KINGS][2];
 } CastlingRules;
 
 typedef struct {

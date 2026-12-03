@@ -15,6 +15,11 @@
  * Each function returns a malloc'd JSON string. The caller frees it.
  */
 
+/* Request: {}.
+ * Response: { "position" }. Returns the variant's fixed start, or a fresh
+ * random start for Chess960 / Really Bad Chess. */
+char *engineStart(const char *requestJson);
+
 /* Request: { "position": <fen> }.
  * Response: { "position", "moves": [ { "notation" } ], "gameOver", "winner",
  *             "inCheck", "generatedBy" }. */

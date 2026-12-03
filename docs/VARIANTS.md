@@ -189,6 +189,7 @@ Variant state is appended after the six standard fields as a seventh token:
 ```text
 ;checks=20          three-check counters: white, black
 ;fh=1111;lm=0,0     Falcon-Hunter in hand (Wf, Wh, Bf, Bh) and lost majors
+;ep=e3,e4,e5        every square crossed by a multi-step pawn push
 ```
 
 ## Move notation
@@ -207,14 +208,18 @@ White has 36 pawns and no king. Black has the normal army. White wins by
 checkmate; Black wins by capturing every white pawn. A kingless side with no
 legal moves loses rather than stalemating.
 
-## `dunsany`
+## `doublechess`
 
 ```text
-rnbqkbnr/pppppppp/8/8/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP b kq - 0 1
+rnbqkbnrrnbqkbnr/pppppppppppppppp/16/16/16/16/16/16/16/16/PPPPPPPPPPPPPPPP/RNBQKBNRRNBQKBNR w HAPIhapi - 0 1
 ```
 
-White has 32 pawns and no king. Black moves first and wins by capturing every
-pawn. Only Black pawns may double-step.
+Hayward Double Chess: 16x12, two complete armies per side. Each side has two
+royal kings and checkmating either one wins. Pawns may move one to four squares
+from their starting rank; a pawn that crosses several squares may be taken en
+passant on any of them. Each king may castle with the two rooks on its own half
+of the board. The castling field uses Shredder letters for all four rooks per
+side, and a multi-step push appends `;ep=` with every crossed square.
 
 ## `berolina`
 
@@ -288,7 +293,7 @@ letters, so it is the "ALL engine" path for custom boards.
 `CastlingRules.style` selects the rule:
 
 - `CASTLE_STYLE_CLASSIC`: the king moves two squares toward the rook; the rook
-  lands on the square the king crossed. Used by standard 8x8, Horde, Dunsany,
+  lands on the square the king crossed. Used by standard 8x8, Horde, Double Chess,
   the showcase modes, and Shako.
 - `CASTLE_STYLE_CHESS960`: the king ends on the g-file or c-file; the rook ends
   on the f-file or d-file. The origins come from `Board.castlingKingHome` and

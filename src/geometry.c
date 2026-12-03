@@ -84,14 +84,28 @@ static void buildRay(Ray *ray, int sq, int fileDelta, int rankDelta) {
 static uint32_t rayPattern(Bitboard occupancy, const Ray *ray) {
     uint32_t pattern = 0;
     int bits = ray->len > 0 ? ray->len - 1 : 0;
+    if (bits > MAX_RAY_PATTERN_BITS) bits = MAX_RAY_PATTERN_BITS;
     for (int i = 0; i < bits; i++)
         if (bbTest(occupancy, ray->squares[i])) pattern |= 1u << i;
     return pattern;
 }
 
-/* Fill one ray's attack table. A ray of length L needs 2^(L-1) entries. */
+/* Walk a ray directly. Used for rays too long for the precomputed table
+ * (Double Chess has 15-square rays; a 2^14 table per direction is too big). */
+static Bitboard scanRay(const Ray *ray, Bitboard occupancy) {
+    Bitboard attack = bbEmptyValue();
+    for (int i = 0; i < ray->len; i++) {
+        bbSetBit(&attack, ray->squares[i]);
+        if (bbTest(occupancy, ray->squares[i])) break;
+    }
+    return attack;
+}
+
+/* Fill one ray's attack table. A ray of length L needs 2^(L-1) entries, but
+ * rays longer than the table cap are scanned instead and need no table. */
 static void fillRayTable(Bitboard *table, const Ray *ray) {
     int bits = ray->len > 0 ? ray->len - 1 : 0;
+    if (bits > MAX_RAY_PATTERN_BITS) return;
     uint32_t patterns = 1u << bits;
     for (uint32_t pattern = 0; pattern < patterns; pattern++) {
         Bitboard attack = bbEmptyValue();
@@ -147,6 +161,7 @@ Bitboard leaperAttacks(int leapGroup, int sq) {
 Bitboard rayAttacks(int rayGroup, int sq, int dir, Bitboard occupancy) {
     const Ray *ray = rayAt(rayGroup, sq, dir);
     if (!ray || ray->len == 0) return bbEmptyValue();
+    if (ray->len - 1 > MAX_RAY_PATTERN_BITS) return scanRay(ray, occupancy);
     return riderSlot(rayGroup, sq, dir)[rayPattern(occupancy, ray)];
 }
 

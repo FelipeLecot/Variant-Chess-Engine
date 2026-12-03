@@ -88,6 +88,7 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
 
 #define C8_PAWN_RULES { \
     .doubleStep = true, .enPassant = true, .noDoubleStepMask = 0, \
+    .maxInitialStep = 2, \
     .pushCount = { 1, 1 }, .pushDir = { { 0 }, { 1 } }, \
     .captureCount = { 2, 2 }, .captureDir = { { 4, 5 }, { 6, 7 } }, \
     .startRank = { 1, 6 }, .promotionRank = { 7, 0 }, \
@@ -97,6 +98,7 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
 
 #define C8_BEROLINA_RULES { \
     .doubleStep = true, .enPassant = true, .noDoubleStepMask = 0, \
+    .maxInitialStep = 2, \
     .pushCount = { 2, 2 }, .pushDir = { { 4, 5 }, { 6, 7 } }, \
     .captureCount = { 1, 1 }, .captureDir = { { 0 }, { 1 } }, \
     .startRank = { 1, 6 }, .promotionRank = { 7, 0 }, \
@@ -104,28 +106,32 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
     .promotionTypeCount = 4 \
 }
 
-/* Dunsany: only Black may double-step. */
-#define C8_DUNSANY_PAWN_RULES { \
-    .doubleStep = true, .enPassant = true, .noDoubleStepMask = 1, \
-    .pushCount = { 1, 1 }, .pushDir = { { 0 }, { 1 } }, \
-    .captureCount = { 2, 2 }, .captureDir = { { 4, 5 }, { 6, 7 } }, \
-    .startRank = { 1, 6 }, .promotionRank = { 7, 0 }, \
-    .promotionTypes = { PIECE_QUEEN, PIECE_ROOK, PIECE_BISHOP, PIECE_KNIGHT }, \
-    .promotionTypeCount = 4 \
-}
-
 #define C8_CASTLING_CLASSIC { \
     .enabled = true, .style = CASTLE_STYLE_CLASSIC, \
-    .kingHome = { SQ8(4, 0), SQ8(4, 7) }, \
-    .rookHome = { { SQ8(7, 0), SQ8(0, 0) }, { SQ8(7, 7), SQ8(0, 7) } }, \
-    .rightBit = { { CASTLE_WK, CASTLE_WQ }, { CASTLE_BK, CASTLE_BQ } } \
+    .kingCount = { 1, 1 }, \
+    .kingHome = { { SQ8(4, 0), SQ_NONE }, { SQ8(4, 7), SQ_NONE } }, \
+    .rookHome = { \
+        { { SQ8(7, 0), SQ8(0, 0) }, { SQ_NONE, SQ_NONE } }, \
+        { { SQ8(7, 7), SQ8(0, 7) }, { SQ_NONE, SQ_NONE } } \
+    }, \
+    .rightBit = { \
+        { { CASTLE_WK, CASTLE_WQ }, { 0, 0 } }, \
+        { { CASTLE_BK, CASTLE_BQ }, { 0, 0 } } \
+    } \
 }
 
 #define C8_CASTLING_CHESS960 { \
     .enabled = true, .style = CASTLE_STYLE_CHESS960, \
-    .kingHome = { SQ_NONE, SQ_NONE }, \
-    .rookHome = { { SQ_NONE, SQ_NONE }, { SQ_NONE, SQ_NONE } }, \
-    .rightBit = { { CASTLE_WK, CASTLE_WQ }, { CASTLE_BK, CASTLE_BQ } } \
+    .kingCount = { 1, 1 }, \
+    .kingHome = { { SQ_NONE, SQ_NONE }, { SQ_NONE, SQ_NONE } }, \
+    .rookHome = { \
+        { { SQ_NONE, SQ_NONE }, { SQ_NONE, SQ_NONE } }, \
+        { { SQ_NONE, SQ_NONE }, { SQ_NONE, SQ_NONE } } \
+    }, \
+    .rightBit = { \
+        { { CASTLE_WK, CASTLE_WQ }, { 0, 0 } }, \
+        { { CASTLE_BK, CASTLE_BQ }, { 0, 0 } } \
+    } \
 }
 
 #define C8_CASTLING_NONE { .enabled = false }

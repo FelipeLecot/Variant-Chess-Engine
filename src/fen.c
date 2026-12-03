@@ -97,38 +97,77 @@ static bool parsePlacement(Board *board, const char *placement,
 
 static void resetCastlingHomes(Board *board) {
     for (int color = 0; color < 2; color++) {
-        board->castlingKingHome[color] = board->kingSquare[color];
-        board->castlingRookHome[color][0] = SQ_NONE;
-        board->castlingRookHome[color][1] = SQ_NONE;
+        for (int king = 0; king < MAX_KINGS; king++) {
+            board->castlingKingHome[color][king] = board->kingSquare[color][king];
+            board->castlingRookHome[color][king][0] = SQ_NONE;
+            board->castlingRookHome[color][king][1] = SQ_NONE;
+        }
     }
 }
 
-/* Infer the outermost rooks on each side of the king. Used by Chess960 FENs
+static void initCastlingHomes(Board *board) {
+    for (int color = 0; color < 2; color++) {
+        for (int king = 0; king < MAX_KINGS; king++) {
+            board->castlingKingHome[color][king] = VARIANT.castling.enabled
+                ? VARIANT.castling.kingHome[color][king] : SQ_NONE;
+            for (int side = 0; side < 2; side++) {
+                board->castlingRookHome[color][king][side] = VARIANT.castling.enabled
+                    ? VARIANT.castling.rookHome[color][king][side] : SQ_NONE;
+            }
+        }
+    }
+}
+
+/* Infer the outermost rooks on each side of every king. Used by Chess960 FENs
  * that use KQkq rather than Shredder file letters. */
 static void inferCastlingHomes(Board *board) {
     resetCastlingHomes(board);
     for (int color = 0; color < 2; color++) {
-        int king = board->kingSquare[color];
-        if (king == SQ_NONE) continue;
-        int rank = squareRank(king);
-        int kingFile = squareFile(king);
-        for (int file = kingFile + 1; file < BOARD_FILES; file++) {
-            int sq = fileRankSquare(file, rank);
-            if (board->squares[sq] != SQUARE_EMPTY
-                && pieceCodeType(board->squares[sq]) == PIECE_ROOK
-                && pieceCodeColor(board->squares[sq]) == color) {
-                board->castlingRookHome[color][0] = (int8_t)sq;
+        for (int kingSlot = 0; kingSlot < MAX_KINGS; kingSlot++) {
+            int king = board->kingSquare[color][kingSlot];
+            if (king == SQ_NONE) continue;
+            int rank = squareRank(king);
+            int kingFile = squareFile(king);
+            for (int file = kingFile + 1; file < BOARD_FILES; file++) {
+                int sq = fileRankSquare(file, rank);
+                if (board->squares[sq] != SQUARE_EMPTY
+                    && pieceCodeType(board->squares[sq]) == PIECE_ROOK
+                    && pieceCodeColor(board->squares[sq]) == color) {
+                    board->castlingRookHome[color][kingSlot][0] = (int16_t)sq;
+                }
             }
-        }
-        for (int file = kingFile - 1; file >= 0; file--) {
-            int sq = fileRankSquare(file, rank);
-            if (board->squares[sq] != SQUARE_EMPTY
-                && pieceCodeType(board->squares[sq]) == PIECE_ROOK
-                && pieceCodeColor(board->squares[sq]) == color) {
-                board->castlingRookHome[color][1] = (int8_t)sq;
+            for (int file = kingFile - 1; file >= 0; file--) {
+                int sq = fileRankSquare(file, rank);
+                if (board->squares[sq] != SQUARE_EMPTY
+                    && pieceCodeType(board->squares[sq]) == PIECE_ROOK
+                    && pieceCodeColor(board->squares[sq]) == color) {
+                    board->castlingRookHome[color][kingSlot][1] = (int16_t)sq;
+                }
             }
         }
     }
+}
+
+/* Shredder-FEN castling letters name the rook file. Find the nearest king on
+ * that rank so a board with two armies can still parse its rights. */
+static int kingForRookFile(const Board *board, int color, int file) {
+    int best = -1;
+    int bestScore = BOARD_FILES * 4;
+    int half = file < BOARD_FILES / 2 ? 0 : 1;
+    for (int king = 0; king < MAX_KINGS; king++) {
+        int sq = board->kingSquare[color][king];
+        if (sq == SQ_NONE) continue;
+        int kingFile = squareFile(sq);
+        int kingHalf = kingFile < BOARD_FILES / 2 ? 0 : 1;
+        /* Prefer the nearest king, then the king on the same half of the
+         * board. That keeps i1 with the m1 army in Double Chess. */
+        int score = abs(kingFile - file) * 2 + (kingHalf == half ? 0 : 1);
+        if (score < bestScore) {
+            bestScore = score;
+            best = king;
+        }
+    }
+    return best;
 }
 
 static bool parseCastling(Board *board, const char *text) {
@@ -138,11 +177,7 @@ static bool parseCastling(Board *board, const char *text) {
     if (VARIANT.rules.startMode == START_CHESS960) {
         inferCastlingHomes(board);
     } else {
-        for (int color = 0; color < 2; color++) {
-            board->castlingKingHome[color] = VARIANT.castling.kingHome[color];
-            for (int side = 0; side < 2; side++)
-                board->castlingRookHome[color][side] = VARIANT.castling.rookHome[color][side];
-        }
+        initCastlingHomes(board);
     }
 
     for (const char *p = text; *p; p++) {
@@ -152,16 +187,18 @@ static bool parseCastling(Board *board, const char *text) {
             case 'k': board->castling |= CASTLE_BK; break;
             case 'q': board->castling |= CASTLE_BQ; break;
             default:
-                if ((*p >= 'A' && *p <= 'H') || (*p >= 'a' && *p <= 'h')) {
+                if ((*p >= 'A' && *p <= 'P') || (*p >= 'a' && *p <= 'p')) {
                     int color = (*p >= 'A' && *p <= 'Z') ? WHITE : BLACK;
                     int file = tolower((unsigned char)*p) - 'a';
-                    int king = board->kingSquare[color];
-                    if (king == SQ_NONE || file >= BOARD_FILES) return false;
-                    int rank = squareRank(king);
+                    if (file >= BOARD_FILES) return false;
+                    int king = kingForRookFile(board, color, file);
+                    if (king < 0) return false;
+                    int kingSq = board->kingSquare[color][king];
+                    int rank = squareRank(kingSq);
                     int rook = fileRankSquare(file, rank);
-                    int side = file > squareFile(king) ? 0 : 1;
-                    board->castlingRookHome[color][side] = (int8_t)rook;
-                    board->castling |= (uint8_t)VARIANT.castling.rightBit[color][side];
+                    int side = file > squareFile(kingSq) ? 0 : 1;
+                    board->castlingRookHome[color][king][side] = (int16_t)rook;
+                    board->castling |= VARIANT.castling.rightBit[color][king][side];
                 } else {
                     return false;
                 }
@@ -226,6 +263,7 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
     }
 
     board->epSquare = SQ_NONE;
+    board->epTargets = bbEmptyValue();
     if (fieldCount >= 4 && strcmp(fields[3], "-") != 0) {
         int consumed = 0;
         int sq = parseSquareName(fields[3], &consumed);
@@ -233,7 +271,8 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
             snprintf(error, errorSize, "bad en-passant square '%s'", fields[3]);
             return false;
         }
-        board->epSquare = (int8_t)sq;
+        board->epSquare = (int16_t)sq;
+        bbSetBit(&board->epTargets, sq);
     }
 
     board->halfmoves = 0;
@@ -282,33 +321,55 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
             } else if (strncmp(part, "checks=", 7) == 0 && strlen(part) >= 9) {
                 board->checkCount[WHITE] = (uint8_t)(part[7] - '0');
                 board->checkCount[BLACK] = (uint8_t)(part[8] - '0');
+            } else if (strncmp(part, "ep=", 3) == 0) {
+                board->epTargets = bbEmptyValue();
+                char *item = part + 3;
+                while (*item) {
+                    char *comma = strchr(item, ',');
+                    if (comma) *comma = '\0';
+                    int consumed = 0;
+                    int sq = parseSquareName(item, &consumed);
+                    if (sq != SQ_NONE && item[consumed] == '\0')
+                        bbSetBit(&board->epTargets, sq);
+                    if (!comma) break;
+                    item = comma + 1;
+                }
+                if (board->epSquare == SQ_NONE && !bbIsEmpty(board->epTargets))
+                    board->epSquare = (int16_t)bbLsb(board->epTargets);
             }
             part = next;
         }
     }
 
-    /* Recover the pawn that just double-pushed. Standard and Berolina pawns
-     * have different geometries, so probe both. */
+    /* Recover the pawn that just multi-pushed. It sits one push step beyond
+     * one of the crossed squares. Standard and Berolina pawns have different
+     * geometries, so probe both. */
     board->epVictimSquare = SQ_NONE;
-    if (board->epSquare != SQ_NONE) {
-        int them = opponent(board->turn);
-        if (VARIANT.pawns.pushCount[them] > 0) {
-            int victim = stepDirection(board->epSquare,
-                                       VARIANT.pawns.pushDir[them][0]);
-            if (victim != SQ_NONE && board->squares[victim] != SQUARE_EMPTY
-                && pieceCodeColor(board->squares[victim]) == them
-                && pieceCodeType(board->squares[victim]) == PIECE_PAWN) {
-                board->epVictimSquare = (int8_t)victim;
-            }
-        }
-        if (board->epVictimSquare == SQ_NONE && VARIANT.berolinaPawns.pushCount[them] > 0) {
-            for (int p = 0; p < VARIANT.berolinaPawns.pushCount[them]; p++) {
-                int step = VARIANT.berolinaPawns.pushDir[them][p];
-                int victim = stepDirection(board->epSquare, step);
+    if (!bbIsEmpty(board->epTargets)) {
+        int mover = opponent(board->turn);
+        Bitboard targets = board->epTargets;
+        while (!bbIsEmpty(targets) && board->epVictimSquare == SQ_NONE) {
+            int target = bbLsb(targets);
+            bbClearBit(&targets, target);
+            for (int p = 0; p < VARIANT.pawns.pushCount[mover]; p++) {
+                int victim = stepDirection(target, VARIANT.pawns.pushDir[mover][p]);
                 if (victim != SQ_NONE && board->squares[victim] != SQUARE_EMPTY
-                    && pieceCodeColor(board->squares[victim]) == them
+                    && pieceCodeColor(board->squares[victim]) == mover
+                    && pieceCodeType(board->squares[victim]) == PIECE_PAWN) {
+                    board->epVictimSquare = (int16_t)victim;
+                    break;
+                }
+            }
+            for (int p = 0;
+                 p < VARIANT.berolinaPawns.pushCount[mover]
+                 && board->epVictimSquare == SQ_NONE;
+                 p++) {
+                int victim = stepDirection(target,
+                                           VARIANT.berolinaPawns.pushDir[mover][p]);
+                if (victim != SQ_NONE && board->squares[victim] != SQUARE_EMPTY
+                    && pieceCodeColor(board->squares[victim]) == mover
                     && pieceCodeType(board->squares[victim]) == PIECE_BEROLINA) {
-                    board->epVictimSquare = (int8_t)victim;
+                    board->epVictimSquare = (int16_t)victim;
                     break;
                 }
             }
@@ -351,18 +412,23 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
     used += (size_t)snprintf(out + used, outSize - used, " %c ",
                              board->turn == WHITE ? 'w' : 'b');
 
+    bool fileCastling = VARIANT.rules.startMode == START_CHESS960
+        || VARIANT.castling.kingCount[WHITE] > 1
+        || VARIANT.castling.kingCount[BLACK] > 1;
     if (board->castling == 0) {
         used += (size_t)snprintf(out + used, outSize - used, "-");
-    } else if (VARIANT.rules.startMode == START_CHESS960) {
+    } else if (fileCastling) {
         for (int color = 0; color < 2; color++) {
-            for (int side = 0; side < 2; side++) {
-                int bit = VARIANT.castling.rightBit[color][side];
-                if (!(board->castling & bit)) continue;
-                int rook = board->castlingRookHome[color][side];
-                if (rook == SQ_NONE) continue;
-                char letter = (char)('a' + squareFile(rook));
-                if (color == WHITE) letter = (char)toupper((unsigned char)letter);
-                used += (size_t)snprintf(out + used, outSize - used, "%c", letter);
+            for (int king = 0; king < MAX_KINGS; king++) {
+                for (int side = 0; side < 2; side++) {
+                    int bit = VARIANT.castling.rightBit[color][king][side];
+                    if (!(board->castling & bit)) continue;
+                    int rook = board->castlingRookHome[color][king][side];
+                    if (rook == SQ_NONE) continue;
+                    char letter = (char)('a' + squareFile(rook));
+                    if (color == WHITE) letter = (char)toupper((unsigned char)letter);
+                    used += (size_t)snprintf(out + used, outSize - used, "%c", letter);
+                }
             }
         }
     } else {
@@ -383,6 +449,18 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
 
     used += (size_t)snprintf(out + used, outSize - used, " %u %u",
                              board->halfmoves, board->fullmoves);
+
+    if (bbPopcount(board->epTargets) > 1) {
+        used += (size_t)snprintf(out + used, outSize - used, " ;ep=");
+        bool first = true;
+        for (int sq = 0; sq < NUM_SQUARES; sq++) {
+            if (!bbTest(board->epTargets, sq)) continue;
+            used += (size_t)snprintf(out + used, outSize - used, "%s%c%d",
+                                     first ? "" : ",",
+                                     'a' + squareFile(sq), squareRank(sq) + 1);
+            first = false;
+        }
+    }
 
     if (VARIANT.rules.falconHunter) {
         used += (size_t)snprintf(out + used, outSize - used,

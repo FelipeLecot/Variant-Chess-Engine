@@ -74,6 +74,7 @@ typedef struct {
     uint8_t promotion; /* promoted piece type, or PIECE_NONE */
     uint8_t flags;
     uint8_t castleSide; /* 0 = kingside, 1 = queenside, for MOVE_CASTLE */
+    uint8_t castleKing; /* king slot that castles, for multi-king variants */
     uint8_t castleRookFrom; /* castling rook origin, for 960 notation */
     int score;         /* search move-ordering score */
 } Move;
@@ -88,17 +89,18 @@ typedef struct {
 
     uint64_t hash;
     uint8_t turn;      /* WHITE or BLACK */
-    uint8_t castling;  /* CASTLE_* bit mask */
-    int8_t epSquare;   /* en-passant target square, or SQ_NONE */
-    int8_t epVictimSquare; /* pawn captured by en passant, or SQ_NONE */
+    uint16_t castling; /* CASTLE_* bit mask, one bit per king/rook side */
+    int16_t epSquare;   /* first en-passant target square, or SQ_NONE */
+    int16_t epVictimSquare; /* pawn captured by en passant, or SQ_NONE */
+    Bitboard epTargets; /* every square a multi-step pawn crossed */
     uint16_t halfmoves;
     uint16_t fullmoves;
-    int8_t kingSquare[2];
+    int16_t kingSquare[2][MAX_KINGS];
 
-    /* Chess960 castling origins. Fixed variants fill these from CastlingRules;
+    /* Castling origins. Fixed variants fill these from CastlingRules;
      * Chess960 positions fill them from the actual king/rook files. */
-    int8_t castlingKingHome[2];
-    int8_t castlingRookHome[2][2];
+    int16_t castlingKingHome[2][MAX_KINGS];
+    int16_t castlingRookHome[2][MAX_KINGS][2];
 
     /* Three-check counters. */
     uint8_t checkCount[2];

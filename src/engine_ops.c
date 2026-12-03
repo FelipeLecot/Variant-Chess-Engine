@@ -69,6 +69,19 @@ static void addGameOverFields(cJSON *json, Board *board) {
     cJSON_AddStringToObject(json, "winner", winner);
 }
 
+char *engineStart(const char *requestJson) {
+    (void)requestJson;
+    engineInit();
+
+    Board board = boardStart();
+    char fen[FEN_MAX];
+    boardToFen(&board, fen, sizeof(fen));
+
+    cJSON *json = cJSON_CreateObject();
+    cJSON_AddStringToObject(json, "position", fen);
+    return renderAndDelete(json);
+}
+
 char *engineLegalMoves(const char *requestJson) {
     engineInit();
 

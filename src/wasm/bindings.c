@@ -18,6 +18,11 @@ void wasm_init(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE
+char *wasm_start(const char *requestJson) {
+    return engineStart(requestJson);
+}
+
+EMSCRIPTEN_KEEPALIVE
 char *wasm_legal_moves(const char *requestJson) {
     return engineLegalMoves(requestJson);
 }

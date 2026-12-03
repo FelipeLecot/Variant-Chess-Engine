@@ -18,6 +18,7 @@ static int addMove(Move *moves, int count, int max,
     move->promotion = (uint8_t)promotion;
     move->flags = (uint8_t)flags;
     move->castleSide = 0;
+    move->castleKing = 0;
     move->castleRookFrom = SQUARE_EMPTY;
     move->score = 0;
     return count + 1;
@@ -66,13 +67,19 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
         count = addPawnMove(moves, count, max, from, one, PIECE_NONE, 0, us,
                             rules, pieceType);
 
-        if (!capturesOnly && rules->doubleStep
+        int maxStep = rules->maxInitialStep
+            ? rules->maxInitialStep
+            : (rules->doubleStep ? 2 : 1);
+        if (!capturesOnly && maxStep > 1
             && !(rules->noDoubleStepMask & (1u << us))
             && squareRank(from) == rules->startRank[us]) {
-            int two = stepDirection(one, pushDir);
-            if (two != SQ_NONE && board->squares[two] == SQUARE_EMPTY) {
-                count = addMove(moves, count, max, from, two, pieceType,
+            int previous = one;
+            for (int step = 2; step <= maxStep; step++) {
+                int to = stepDirection(previous, pushDir);
+                if (to == SQ_NONE || board->squares[to] != SQUARE_EMPTY) break;
+                count = addMove(moves, count, max, from, to, pieceType,
                                 PIECE_NONE, PIECE_NONE, MOVE_DOUBLE_PUSH);
+                previous = to;
             }
         }
     }
@@ -86,7 +93,7 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
             count = addPawnMove(moves, count, max, from, to,
                                 pieceCodeType(target), MOVE_CAPTURE, us, rules,
                                 pieceType);
-        } else if (rules->enPassant && to == board->epSquare
+        } else if (rules->enPassant && bbTest(board->epTargets, to)
                    && board->epVictimSquare != SQ_NONE) {
             count = addPawnMove(moves, count, max, from, to,
                                 PIECE_PAWN, MOVE_CAPTURE | MOVE_ENPASSANT, us, rules,
@@ -218,79 +225,85 @@ static int generateCastling(const Board *board, Move *moves, int count, int max)
 
     int us = board->turn;
     int them = opponent(us);
-    int kingFrom = board->castlingKingHome[us];
-    int kingHome = board->kingSquare[us];
+    int kingSlots = VARIANT.castling.kingCount[us];
+    if (kingSlots > MAX_KINGS) kingSlots = MAX_KINGS;
 
-    if (kingFrom == SQ_NONE || kingHome != kingFrom) return count;
-    if (board->squares[kingFrom] == SQUARE_EMPTY
-        || pieceCodeType(board->squares[kingFrom]) != PIECE_KING) return count;
+    for (int king = 0; king < kingSlots; king++) {
+        int kingFrom = board->castlingKingHome[us][king];
+        int kingHome = board->kingSquare[us][king];
 
-    int rank = squareRank(kingFrom);
-    int kingFile = squareFile(kingFrom);
+        if (kingFrom == SQ_NONE || kingHome != kingFrom) continue;
+        if (board->squares[kingFrom] == SQUARE_EMPTY
+            || pieceCodeType(board->squares[kingFrom]) != PIECE_KING) continue;
 
-    for (int side = 0; side < 2; side++) {
-        if (!(board->castling & VARIANT.castling.rightBit[us][side])) continue;
+        int rank = squareRank(kingFrom);
+        int kingFile = squareFile(kingFrom);
 
-        int rookFrom = board->castlingRookHome[us][side];
-        if (rookFrom == SQ_NONE) continue;
-        int rookCode = board->squares[rookFrom];
-        if (rookCode == SQUARE_EMPTY) continue;
-        if (pieceCodeType(rookCode) != PIECE_ROOK) continue;
-        if (pieceCodeColor(rookCode) != us) continue;
-        if (squareRank(rookFrom) != rank) continue;
+        for (int side = 0; side < 2; side++) {
+            if (!(board->castling & VARIANT.castling.rightBit[us][king][side])) continue;
 
-        int kingTo;
-        int rookTo;
-        if (VARIANT.castling.style == CASTLE_STYLE_CHESS960) {
-            kingTo = fileRankSquare(side == 0 ? 6 : 2, rank);
-            rookTo = fileRankSquare(side == 0 ? 5 : 3, rank);
-        } else {
-            int dir = side == 0 ? 1 : -1;
-            kingTo = kingFrom + 2 * dir;
-            if (kingTo < 0 || kingTo >= NUM_SQUARES
-                || squareRank(kingTo) != rank) continue;
-            rookTo = kingFrom + dir;
-            if (abs(squareFile(rookFrom) - kingFile) < 3) continue;
-        }
-        if (kingTo == SQ_NONE || rookTo == SQ_NONE) continue;
+            int rookFrom = board->castlingRookHome[us][king][side];
+            if (rookFrom == SQ_NONE) continue;
+            int rookCode = board->squares[rookFrom];
+            if (rookCode == SQUARE_EMPTY) continue;
+            if (pieceCodeType(rookCode) != PIECE_ROOK) continue;
+            if (pieceCodeColor(rookCode) != us) continue;
+            if (squareRank(rookFrom) != rank) continue;
 
-        /* Every square strictly between king and rook must be empty. */
-        int rookFile = squareFile(rookFrom);
-        int step = rookFile > kingFile ? 1 : -1;
-        bool clear = true;
-        for (int file = kingFile + step; file != rookFile; file += step) {
-            if (board->squares[fileRankSquare(file, rank)] != SQUARE_EMPTY) {
-                clear = false;
-                break;
+            int kingTo;
+            int rookTo;
+            if (VARIANT.castling.style == CASTLE_STYLE_CHESS960) {
+                kingTo = fileRankSquare(side == 0 ? 6 : 2, rank);
+                rookTo = fileRankSquare(side == 0 ? 5 : 3, rank);
+            } else {
+                int dir = side == 0 ? 1 : -1;
+                kingTo = kingFrom + 2 * dir;
+                if (kingTo < 0 || kingTo >= NUM_SQUARES
+                    || squareRank(kingTo) != rank) continue;
+                rookTo = kingFrom + dir;
+                if (abs(squareFile(rookFrom) - kingFile) < 3) continue;
             }
-        }
-        if (!clear) continue;
+            if (kingTo == SQ_NONE || rookTo == SQ_NONE) continue;
 
-        /* Destinations may be the king/rook origin, but nothing else. */
-        int kingTarget = board->squares[kingTo];
-        if (kingTarget != SQUARE_EMPTY
-            && (kingTo != kingFrom && kingTo != rookFrom)) continue;
-        int rookTarget = board->squares[rookTo];
-        if (rookTarget != SQUARE_EMPTY
-            && (rookTo != kingFrom && rookTo != rookFrom)) continue;
-
-        /* The king may not start in, pass through, or land in check. The
-         * castling rook's square may be crossed. */
-        bool safe = true;
-        int kingStep = kingTo > kingFrom ? 1 : (kingTo < kingFrom ? -1 : 0);
-        for (int sq = kingFrom;; sq += kingStep) {
-            if (sq != rookFrom && isSquareAttacked(board, sq, them)) {
-                safe = false;
-                break;
+            /* Every square strictly between king and rook must be empty. */
+            int rookFile = squareFile(rookFrom);
+            int step = rookFile > kingFile ? 1 : -1;
+            bool clear = true;
+            for (int file = kingFile + step; file != rookFile; file += step) {
+                if (board->squares[fileRankSquare(file, rank)] != SQUARE_EMPTY) {
+                    clear = false;
+                    break;
+                }
             }
-            if (sq == kingTo) break;
-        }
-        if (!safe) continue;
+            if (!clear) continue;
 
-        count = addMove(moves, count, max, kingFrom, kingTo, PIECE_KING,
-                        PIECE_NONE, PIECE_NONE, MOVE_CASTLE);
-        moves[count - 1].castleSide = (uint8_t)side;
-        moves[count - 1].castleRookFrom = (uint8_t)rookFrom;
+            /* Destinations may be the king/rook origin, but nothing else. */
+            int kingTarget = board->squares[kingTo];
+            if (kingTarget != SQUARE_EMPTY
+                && (kingTo != kingFrom && kingTo != rookFrom)) continue;
+            int rookTarget = board->squares[rookTo];
+            if (rookTarget != SQUARE_EMPTY
+                && (rookTo != kingFrom && rookTo != rookFrom)) continue;
+
+            /* The king may not start in, pass through, or land in check. The
+             * castling rook's square may be crossed. */
+            bool safe = true;
+            int kingStep = kingTo > kingFrom ? 1 : (kingTo < kingFrom ? -1 : 0);
+            for (int sq = kingFrom;; sq += kingStep) {
+                if (sq != rookFrom && isSquareAttacked(board, sq, them)) {
+                    safe = false;
+                    break;
+                }
+                if (sq == kingTo) break;
+            }
+            if (!safe) continue;
+
+            count = addMove(moves, count, max, kingFrom, kingTo, PIECE_KING,
+                            PIECE_NONE, PIECE_NONE, MOVE_CASTLE);
+            moves[count - 1].castleSide = (uint8_t)side;
+            moves[count - 1].castleKing = (uint8_t)king;
+            moves[count - 1].castleRookFrom = (uint8_t)rookFrom;
+        }
     }
 
     return count;
@@ -361,10 +374,16 @@ int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesO
 }
 
 bool kingPresent(const Board *board, int color) {
-    return board->kingSquare[color] != SQ_NONE;
+    for (int king = 0; king < MAX_KINGS; king++)
+        if (board->kingSquare[color][king] != SQ_NONE) return true;
+    return false;
 }
 
 bool moveIsLegal(const Board *board, const Move *move) {
+    /* A king is never captured: checkmate ends the game first. This also keeps
+     * search from removing a royal piece from a multi-king position. */
+    if (move->captured == PIECE_KING) return false;
+
     Board after = *board;
     makeMove(&after, move);
     return !inCheck(&after, board->turn);
@@ -435,19 +454,20 @@ int gameStatus(const Board *board, int legalMoveCount) {
         int highFile = BOARD_FILES / 2;
         int lowRank = BOARD_RANKS / 2 - 1;
         int highRank = BOARD_RANKS / 2;
-        int whiteKing = board->kingSquare[WHITE];
-        int blackKing = board->kingSquare[BLACK];
-        bool whiteHill = false, blackHill = false;
-        if (whiteKing != SQ_NONE) {
-            int f = squareFile(whiteKing), r = squareRank(whiteKing);
-            whiteHill = (f == lowFile || f == highFile) && (r == lowRank || r == highRank);
+        for (int king = 0; king < MAX_KINGS; king++) {
+            int whiteKing = board->kingSquare[WHITE][king];
+            int blackKing = board->kingSquare[BLACK][king];
+            if (whiteKing != SQ_NONE) {
+                int f = squareFile(whiteKing), r = squareRank(whiteKing);
+                if ((f == lowFile || f == highFile)
+                    && (r == lowRank || r == highRank)) return WHITE_WIN;
+            }
+            if (blackKing != SQ_NONE) {
+                int f = squareFile(blackKing), r = squareRank(blackKing);
+                if ((f == lowFile || f == highFile)
+                    && (r == lowRank || r == highRank)) return BLACK_WIN;
+            }
         }
-        if (blackKing != SQ_NONE) {
-            int f = squareFile(blackKing), r = squareRank(blackKing);
-            blackHill = (f == lowFile || f == highFile) && (r == lowRank || r == highRank);
-        }
-        if (whiteHill) return WHITE_WIN;
-        if (blackHill) return BLACK_WIN;
     }
 
     if (winCondition == WIN_ELIMINATION && VARIANT.rules.eliminationWinner >= 0) {

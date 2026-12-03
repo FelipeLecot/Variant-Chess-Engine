@@ -6,6 +6,18 @@
 #include "variant.h"
 #include "zobrist.h"
 
+static int firstFreeKingSlot(const Board *board, int color) {
+    for (int i = 0; i < MAX_KINGS; i++)
+        if (board->kingSquare[color][i] == SQ_NONE) return i;
+    return -1;
+}
+
+static int kingSlotAt(const Board *board, int color, int sq) {
+    for (int i = 0; i < MAX_KINGS; i++)
+        if (board->kingSquare[color][i] == sq) return i;
+    return -1;
+}
+
 static void addPieceRaw(Board *board, int sq, int color, int type) {
     uint8_t code = (uint8_t)pieceCode(color, type);
     board->squares[sq] = code;
@@ -13,7 +25,10 @@ static void addPieceRaw(Board *board, int sq, int color, int type) {
     bbSetBit(&board->occupancy[color], sq);
     bbSetBit(&board->all, sq);
     board->hash ^= zobPieceKey(color, type, sq);
-    if (type == PIECE_KING) board->kingSquare[color] = (int8_t)sq;
+    if (type == PIECE_KING) {
+        int slot = firstFreeKingSlot(board, color);
+        if (slot >= 0) board->kingSquare[color][slot] = (int16_t)sq;
+    }
 }
 
 static void removePieceRaw(Board *board, int sq) {
@@ -28,7 +43,23 @@ static void removePieceRaw(Board *board, int sq) {
     bbClearBit(&board->occupancy[color], sq);
     bbClearBit(&board->all, sq);
     board->hash ^= zobPieceKey(color, type, sq);
-    if (type == PIECE_KING) board->kingSquare[color] = SQ_NONE;
+    if (type == PIECE_KING) {
+        int slot = kingSlotAt(board, color, sq);
+        if (slot >= 0) board->kingSquare[color][slot] = SQ_NONE;
+    }
+}
+
+/* Move a king while keeping its castling-right slot stable. */
+static void moveKingRaw(Board *board, int color, int from, int to) {
+    int slot = kingSlotAt(board, color, from);
+    removePieceRaw(board, from);
+    addPieceRaw(board, to, color, PIECE_KING);
+    if (slot >= 0) {
+        for (int i = 0; i < MAX_KINGS; i++)
+            if (i != slot && board->kingSquare[color][i] == to)
+                board->kingSquare[color][i] = SQ_NONE;
+        board->kingSquare[color][slot] = (int16_t)to;
+    }
 }
 
 void boardClear(Board *board) {
@@ -37,16 +68,18 @@ void boardClear(Board *board) {
     board->turn = WHITE;
     board->epSquare = SQ_NONE;
     board->epVictimSquare = SQ_NONE;
-    board->kingSquare[WHITE] = SQ_NONE;
-    board->kingSquare[BLACK] = SQ_NONE;
+    board->epTargets = bbEmptyValue();
     board->fullmoves = 1;
 
     for (int color = 0; color < 2; color++) {
-        board->castlingKingHome[color] = VARIANT.castling.enabled
-            ? VARIANT.castling.kingHome[color] : SQ_NONE;
-        for (int side = 0; side < 2; side++) {
-            board->castlingRookHome[color][side] = VARIANT.castling.enabled
-                ? VARIANT.castling.rookHome[color][side] : SQ_NONE;
+        for (int king = 0; king < MAX_KINGS; king++) {
+            board->kingSquare[color][king] = SQ_NONE;
+            board->castlingKingHome[color][king] = VARIANT.castling.enabled
+                ? VARIANT.castling.kingHome[color][king] : SQ_NONE;
+            for (int side = 0; side < 2; side++) {
+                board->castlingRookHome[color][king][side] = VARIANT.castling.enabled
+                    ? VARIANT.castling.rookHome[color][king][side] : SQ_NONE;
+            }
         }
     }
 }
@@ -56,7 +89,8 @@ void boardRecompute(Board *board) {
         board->occupancy[color] = bbEmptyValue();
         for (int type = 0; type < PIECE_TYPE_COUNT; type++)
             board->pieces[color][type] = bbEmptyValue();
-        board->kingSquare[color] = SQ_NONE;
+        for (int king = 0; king < MAX_KINGS; king++)
+            board->kingSquare[color][king] = SQ_NONE;
     }
     board->all = bbEmptyValue();
     board->hash = 0;
@@ -70,7 +104,10 @@ void boardRecompute(Board *board) {
         bbSetBit(&board->pieces[color][type], sq);
         bbSetBit(&board->occupancy[color], sq);
         bbSetBit(&board->all, sq);
-        if (type == PIECE_KING) board->kingSquare[color] = (int8_t)sq;
+        if (type == PIECE_KING) {
+            int slot = firstFreeKingSlot(board, color);
+            if (slot >= 0) board->kingSquare[color][slot] = (int16_t)sq;
+        }
     }
 
     board->hash = boardComputeHash(board);
@@ -198,9 +235,31 @@ bool isSquareAttacked(const Board *board, int sq, int color) {
 }
 
 bool inCheck(const Board *board, int color) {
-    int king = board->kingSquare[color];
-    if (king == SQ_NONE) return false;
-    return isSquareAttacked(board, king, opponent(color));
+    for (int king = 0; king < MAX_KINGS; king++) {
+        int sq = board->kingSquare[color][king];
+        if (sq != SQ_NONE && isSquareAttacked(board, sq, opponent(color)))
+            return true;
+    }
+    return false;
+}
+
+/* Every square strictly between two squares on one straight/diagonal line.
+ * Only multi-step pawn pushes call this, so the path is always connected. */
+static Bitboard passedSquares(int from, int to) {
+    Bitboard passed = bbEmptyValue();
+    int fromFile = squareFile(from), fromRank = squareRank(from);
+    int toFile = squareFile(to), toRank = squareRank(to);
+    int df = (toFile > fromFile) - (toFile < fromFile);
+    int dr = (toRank > fromRank) - (toRank < fromRank);
+    if (df == 0 && dr == 0) return passed;
+
+    for (int file = fromFile + df, rank = fromRank + dr;
+         file != toFile || rank != toRank;
+         file += df, rank += dr) {
+        int sq = fileRankSquare(file, rank);
+        if (sq != SQ_NONE) bbSetBit(&passed, sq);
+    }
+    return passed;
 }
 
 void makeMove(Board *board, const Move *move) {
@@ -210,6 +269,8 @@ void makeMove(Board *board, const Move *move) {
     int to = move->to;
     int movingType = move->piece;
     int capturedType = move->captured;
+    int movingKingSlot = movingType == PIECE_KING
+        ? kingSlotAt(board, us, from) : -1;
 
     /* Remove the state fields from the hash; they are re-added at the end. */
     board->hash ^= zobSideKey();
@@ -225,6 +286,7 @@ void makeMove(Board *board, const Move *move) {
 
         board->epSquare = SQ_NONE;
         board->epVictimSquare = SQ_NONE;
+        board->epTargets = bbEmptyValue();
         board->halfmoves++;
         if (us == BLACK) board->fullmoves++;
         board->turn = (uint8_t)them;
@@ -248,15 +310,24 @@ void makeMove(Board *board, const Move *move) {
     if (move->flags & MOVE_CASTLE) {
         int side = move->castleSide ? 1 : 0;
         int kingside = side == 0;
-        int rookFrom = board->castlingRookHome[us][side];
+        int rookFrom = move->castleRookFrom != SQUARE_EMPTY
+            ? move->castleRookFrom
+            : board->castlingRookHome[us][move->castleKing][side];
         int rookTo = kingside ? to - 1 : to + 1;
 
         /* Remove both pieces first so 960 swaps and zero-distance king moves
          * work even when origins and destinations overlap. */
+        int slot = move->castleKing;
         removePieceRaw(board, from);
         if (rookFrom != SQ_NONE && rookFrom != from) removePieceRaw(board, rookFrom);
         addPieceRaw(board, to, us, PIECE_KING);
+        for (int i = 0; i < MAX_KINGS; i++)
+            if (i != slot && board->kingSquare[us][i] == to)
+                board->kingSquare[us][i] = SQ_NONE;
+        if (slot >= 0 && slot < MAX_KINGS) board->kingSquare[us][slot] = (int16_t)to;
         if (rookTo != SQ_NONE) addPieceRaw(board, rookTo, us, PIECE_ROOK);
+    } else if (movingType == PIECE_KING) {
+        moveKingRaw(board, us, from, to);
     } else {
         removePieceRaw(board, from);
         int placedType = (move->flags & MOVE_PROMOTION) ? move->promotion : movingType;
@@ -265,29 +336,43 @@ void makeMove(Board *board, const Move *move) {
 
     /* Castling-right updates. A right is lost when the king moves, when a rook
      * leaves its home square, or when a rook is captured on its home square. */
-    uint8_t castling = board->castling;
+    uint16_t castling = board->castling;
     if (movingType == PIECE_KING) {
-        castling &= (uint8_t)~(VARIANT.castling.rightBit[us][0]
-                             | VARIANT.castling.rightBit[us][1]);
+        int slot = (move->flags & MOVE_CASTLE) ? move->castleKing : movingKingSlot;
+        if (slot >= 0 && slot < MAX_KINGS) {
+            for (int side = 0; side < 2; side++)
+                castling &= (uint16_t)~VARIANT.castling.rightBit[us][slot][side];
+        }
     }
     if (movingType == PIECE_ROOK) {
-        for (int side = 0; side < 2; side++)
-            if (from == board->castlingRookHome[us][side])
-                castling &= (uint8_t)~VARIANT.castling.rightBit[us][side];
+        for (int king = 0; king < MAX_KINGS; king++)
+            for (int side = 0; side < 2; side++)
+                if (from == board->castlingRookHome[us][king][side])
+                    castling &= (uint16_t)~VARIANT.castling.rightBit[us][king][side];
     }
     if (capturedType == PIECE_ROOK) {
-        for (int side = 0; side < 2; side++)
-            if (to == board->castlingRookHome[them][side])
-                castling &= (uint8_t)~VARIANT.castling.rightBit[them][side];
+        for (int king = 0; king < MAX_KINGS; king++)
+            for (int side = 0; side < 2; side++)
+                if (to == board->castlingRookHome[them][king][side])
+                    castling &= (uint16_t)~VARIANT.castling.rightBit[them][king][side];
     }
     board->castling = castling;
 
-    /* En-passant target is the skipped square after a double push. */
+    /* A multi-step pawn push can be captured en passant on any square it
+     * crossed. The standard FEN field carries the first one; the rest live in
+     * epTargets. */
     board->epSquare = SQ_NONE;
     board->epVictimSquare = SQ_NONE;
+    board->epTargets = bbEmptyValue();
     if (move->flags & MOVE_DOUBLE_PUSH) {
-        board->epSquare = (int8_t)((from + to) / 2);
-        board->epVictimSquare = (int8_t)to;
+        Bitboard passed = passedSquares(from, to);
+        board->epTargets = passed;
+        board->epVictimSquare = (int16_t)to;
+        if (!bbIsEmpty(passed)) {
+            board->epSquare = (int16_t)bbLsb(passed);
+        } else {
+            board->epSquare = (int16_t)((from + to) / 2);
+        }
     }
 
     bool pawnMove = (movingType == PIECE_PAWN || movingType == PIECE_BEROLINA);

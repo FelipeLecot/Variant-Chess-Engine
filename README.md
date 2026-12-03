@@ -17,7 +17,7 @@ generation, search, or evaluation.
 | `six` | 6x6 | no bishops | Los Alamos: no double-step, no en passant, no castling |
 | `shako` | 10x10 | cannon, elephant | full Shako, six promotion choices, castling |
 | `horde` | 8x8 | standard army + 36 white pawns | White has no king; Black wins by taking every pawn |
-| `dunsany` | 8x8 | standard army + 32 white pawns | Black moves first and wins by taking every pawn |
+| `doublechess` | 16x12 | two complete armies | two kings per side; mate either one; up-to-four pawn step; per-half castling |
 | `berolina` | 8x8 | Berolina pawns | diagonal push, straight capture, en passant |
 | `falconhunter` | 8x8 | falcon, hunter | reserve entry after a major piece is lost |
 | `chess960` | 8x8 | standard army | random back rank, 960 castling |
@@ -95,6 +95,7 @@ APP_HOST=0.0.0.0 APP_PORT=4000 ./bin/engine-all-server
 ```
 GET  /health
 GET  /ready
+POST /start
 POST /legal-moves
 POST /analyze
 POST /apply-move
@@ -123,7 +124,7 @@ dist/wasm/engine-all.js
 ```
 
 Each file is a self-contained ES module (`SINGLE_FILE=1`) exporting the factory
-`createVariantEngineModule`. The exported functions are `wasm_init`,
+`createVariantEngineModule`. The exported functions are `wasm_init`, `wasm_start`,
 `wasm_legal_moves`, `wasm_analyze`, `wasm_apply_move`, and `wasm_free_string`.
 
 ## Test
@@ -146,7 +147,7 @@ three-check results.
 | `six` | 10 | 100 | 1,212 | 14,332 |
 | `shako` | 58 | 3,422 | 189,146 | - |
 | `horde` | 8 | 128 | - | - |
-| `dunsany` | 20 | - | - | - |
+| `doublechess` | 72 | 5,184 | 389,450 | - |
 | `berolina` | 30 | - | - | - |
 | `falconhunter` | 20 | - | - | - |
 | `kingofthehill` | 20 | - | - | - |
@@ -169,7 +170,7 @@ The short version:
   rider, grasshopper, nightrider, and Berolina pawn. A piece may combine several
   components; a chancellor is a rook rider plus a knight leap, for example.
 - **Legality is make-and-test.** Pseudo-legal moves are filtered by applying the move and
-  asking whether the mover's king is attacked. Kingless Horde/Dunsany sides skip that
+  asking whether any of the mover's kings is attacked. Kingless Horde sides skip that
   test and use the elimination result instead.
 - **Zobrist keys are deterministic.** A fixed-seed xorshift generator produces the same
   keys on every run, which makes hash bugs reproducible.

@@ -35,6 +35,10 @@ static void handleReady(const HttpRequest *req, HttpResponse *res) {
     handleHealth(req, res);
 }
 
+static void handleStart(const HttpRequest *req, HttpResponse *res) {
+    writeRawJsonResponse(res, 200, engineStart(req->body));
+}
+
 static void handleLegalMoves(const HttpRequest *req, HttpResponse *res) {
     writeRawJsonResponse(res, 200, engineLegalMoves(req->body));
 }
@@ -56,6 +60,7 @@ int main(void) {
     static const Route routes[] = {
         {"GET", "/health", handleHealth, false},
         {"GET", "/ready", handleReady, false},
+        {"POST", "/start", handleStart, true},
         {"POST", "/legal-moves", handleLegalMoves, true},
         {"POST", "/analyze", handleAnalyze, true},
         {"POST", "/apply-move", handleApplyMove, true},
