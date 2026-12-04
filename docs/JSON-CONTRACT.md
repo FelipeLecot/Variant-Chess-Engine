@@ -55,12 +55,30 @@ downstream dependency.
 Request: `{}`. Response: `{"position": "<fen>"}`. Returns the fixed start, or a fresh
 random start for `chess960` and `reallybadchess`.
 
+## Repetition history
+
+`/legal-moves`, `/apply-move` and `/analyze` accept an optional `history` array
+with every position **before** the request's `position`, oldest first:
+
+```json
+{ "position": "<fen>", "history": ["<older fen>", "<newer fen>"] }
+```
+
+The engine hashes these FENs, so the move clocks do not matter. A position that
+appears for the third time is a draw. `/legal-moves` and `/apply-move` report
+`"gameOver": "draw"` with `"drawReason": "threefold-repetition"`. `/analyze`
+scores a third occurrence as 0, so a winning search does not loop.
+
+Callers may send only the recent tail (the platform sends 128 positions) to stay
+under the engine's 64 KiB request body. The API keeps the full chain for its
+authoritative draw check.
+
 ## `POST /legal-moves`
 
 Request:
 
 ```json
-{ "position": "<fen>" }
+{ "position": "<fen>", "history": [] }
 ```
 
 Response:
@@ -70,6 +88,7 @@ Response:
   "position": "<canonical fen>",
   "moves": [{ "notation": "a3a4" }, { "notation": "a3a5" }],
   "gameOver": null,
+  "drawReason": null,
   "winner": null,
   "inCheck": false,
   "generatedBy": "variant-engine-shako"
@@ -79,6 +98,8 @@ Response:
 - `gameOver`: `null`, `"checkmate"`, `"stalemate"`, `"draw"`, or `"win"`.
   `"win"` is used for Horde elimination, King of the Hill and
   three-check finishes.
+- `drawReason`: `null`, `"threefold-repetition"`, `"fifty-move"`,
+  `"insufficient-material"`, or `"stalemate"`.
 - `winner`: `"white"`, `"black"`, or `null`.
 - `inCheck`: informational; it never gates move legality.
 - `generatedBy`: `variant-engine-<VARIANT_ID>`.
@@ -88,7 +109,7 @@ Response:
 Request:
 
 ```json
-{ "position": "<fen>", "notation": "a3a5" }
+{ "position": "<fen>", "notation": "a3a5", "history": [] }
 ```
 
 Success:
@@ -98,6 +119,7 @@ Success:
   "position": "<new fen>",
   "sideToMove": "black",
   "gameOver": null,
+  "drawReason": null,
   "winner": null,
   "inCheck": false
 }
@@ -123,12 +145,13 @@ position is the canonical re-encoding, including the halfmove/fullmove clocks.
 Request:
 
 ```json
-{ "position": "<fen>", "depth": 5, "maxTimeMs": 5000 }
+{ "position": "<fen>", "depth": 5, "maxTimeMs": 5000, "history": [] }
 ```
 
 - `depth` defaults to the variant profile's depth (5 for standard, 3 for ALL)
   and is clamped to `[1, 64]`.
 - `maxTimeMs` is optional; `0` or omitted means no fixed budget.
+- `history` is optional; see [Repetition history](#repetition-history).
 
 Response:
 
@@ -140,6 +163,7 @@ Response:
   "evaluationCentipawns": 14,
   "bestMove": { "notation": "a3a5" },
   "gameOver": null,
+  "drawReason": null,
   "winner": null,
   "inCheck": false,
   "nodesSearched": 325901,

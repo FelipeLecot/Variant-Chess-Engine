@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#define HTTP_MAX_BODY 16384
+#define HTTP_MAX_BODY 65536
 
 typedef struct {
     char method[8];

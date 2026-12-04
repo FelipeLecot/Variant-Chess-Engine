@@ -27,6 +27,12 @@ typedef struct {
     uint64_t path[MAX_GAME_PLY];
     int pathLen;
 
+    /* Positions from the game before the root. Two previous occurrences make
+     * the current node the third, which is a draw. */
+    const uint64_t *historyHashes;
+    int historyCount;
+    uint64_t historyKey; /* keeps history-dependent TT scores apart */
+
     Move rootBest;
     bool haveRootBest;
 } SearchContext;
@@ -40,6 +46,26 @@ static long long nowMs(void) {
 static bool sameMove(const Move *a, const Move *b) {
     return a->from == b->from && a->to == b->to
         && a->promotion == b->promotion;
+}
+
+/* The current node is the third occurrence when the hash already appeared
+ * twice before the search root. */
+static bool repeatedInHistory(const SearchContext *ctx, uint64_t hash) {
+    int seen = 0;
+    for (int i = 0; i < ctx->historyCount; i++) {
+        if (ctx->historyHashes[i] == hash && ++seen >= 2) return true;
+    }
+    return false;
+}
+
+/* History-dependent scores must not be read back under a different history.
+ * Empty history keeps the old key (0), so normal searches still share entries. */
+static uint64_t historySignature(const uint64_t *hashes, int count) {
+    uint64_t key = 0x9E3779B97F4A7C15ULL;
+    for (int i = 0; i < count; i++) {
+        key ^= hashes[i] + 0x9E3779B97F4A7C15ULL + (key << 6) + (key >> 2);
+    }
+    return count ? key : 0;
 }
 
 static bool checkTime(SearchContext *ctx) {
@@ -118,7 +144,7 @@ static void orderMoves(const SearchContext *ctx, const Board *board,
     }
 }
 
-static int quiescence(Board board, int qply, int alpha, int beta,
+static int quiescence(Board board, int qply, int ply, int alpha, int beta,
                       SearchContext *ctx) {
     ctx->nodes++;
     if (checkTime(ctx)) return 0;
@@ -126,30 +152,30 @@ static int quiescence(Board board, int qply, int alpha, int beta,
     if (board.halfmoves >= 100) return 0;
 
     bool inCheckNow = inCheck(&board, board.turn);
-    int standPat = inCheckNow ? -MATE_SCORE : evaluateSideToMove(&board);
+    int standPat = inCheckNow ? -MATE_SCORE + ply : evaluateSideToMove(&board);
 
     if (!inCheckNow) {
         if (standPat >= beta) return standPat;
         if (standPat > alpha) alpha = standPat;
     }
 
-    if (qply >= MAX_QUIESCENCE_PLY) return inCheckNow ? -MATE_SCORE : standPat;
+    if (qply >= MAX_QUIESCENCE_PLY) return inCheckNow ? -MATE_SCORE + ply : standPat;
 
     Move moves[MAX_MOVES];
     int count = inCheckNow
         ? generateLegalMoves(&board, moves, MAX_MOVES)
         : generateCaptureMoves(&board, moves, MAX_MOVES);
 
-    if (count == 0) return inCheckNow ? -MATE_SCORE : standPat;
+    if (count == 0) return inCheckNow ? -MATE_SCORE + ply : standPat;
 
     orderMoves(ctx, &board, moves, count, NULL, -1);
 
-    int best = inCheckNow ? -MATE_SCORE : standPat;
+    int best = inCheckNow ? -MATE_SCORE + ply : standPat;
 
     for (int i = 0; i < count; i++) {
         Board child = board;
         makeMove(&child, &moves[i]);
-        int score = -quiescence(child, qply + 1, -beta, -alpha, ctx);
+        int score = -quiescence(child, qply + 1, ply + 1, -beta, -alpha, ctx);
 
         if (ctx->aborted) return 0;
         if (score > best) best = score;
@@ -172,11 +198,16 @@ static int negamax(Board board, int depth, int ply, int alpha, int beta,
     for (int i = ctx->pathLen - 4; i >= 0; i -= 2)
         if (ctx->path[i] == board.hash) return 0;
 
+    /* A third occurrence in the real game is also a draw. The root itself is
+     * left alone so a stored draw can still return a move. */
+    if (ply > 0 && repeatedInHistory(ctx, board.hash)) return 0;
+
     int originalAlpha = alpha;
     int originalBeta = beta;
+    uint64_t ttKey = board.hash ^ ctx->historyKey;
 
     TTEntry entry;
-    bool haveEntry = ttProbe(board.hash, &entry);
+    bool haveEntry = ttProbe(ttKey, &entry);
 
     if (ply > 0 && haveEntry && entry.depth >= depth) {
         int ttEval = evalFromTT(entry.eval, ply);
@@ -186,7 +217,7 @@ static int negamax(Board board, int depth, int ply, int alpha, int beta,
         if (alpha >= beta) return ttEval;
     }
 
-    if (depth <= 0) return quiescence(board, 0, alpha, beta, ctx);
+    if (depth <= 0) return quiescence(board, 0, ply, alpha, beta, ctx);
 
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(&board, moves, MAX_MOVES);
@@ -247,7 +278,7 @@ static int negamax(Board board, int depth, int ply, int alpha, int beta,
     if (!ctx->aborted) {
         TTEntry stored;
         memset(&stored, 0, sizeof(stored));
-        stored.key = board.hash;
+        stored.key = ttKey;
         stored.depth = (int16_t)depth;
         stored.eval = evalToTT(best, ply);
         stored.flag = best <= originalAlpha ? TT_UPPER
@@ -289,6 +320,9 @@ void searchPosition(const Board *board, const SearchLimits *limits,
     SearchContext ctx;
     memset(&ctx, 0, sizeof(ctx));
     memset(&ctx.rootBest, 0, sizeof(ctx.rootBest));
+    ctx.historyHashes = limits->historyHashes;
+    ctx.historyCount = limits->historyCount;
+    ctx.historyKey = historySignature(limits->historyHashes, limits->historyCount);
 
     long long start = nowMs();
     long long budget = timeBudget(board, limits);
