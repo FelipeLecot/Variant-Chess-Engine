@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <string.h>
 
 #include "board.h"
 #include "geometry.h"
@@ -20,13 +21,18 @@ static int addMove(Move *moves, int count, int max,
     move->castleSide = 0;
     move->castleKing = 0;
     move->castleRookFrom = SQUARE_EMPTY;
+    move->duckTo = SQUARE_EMPTY;
+    move->gateType = PIECE_NONE;
+    move->gateTo = SQUARE_EMPTY;
+    move->pathLen = 0;
     move->score = 0;
     return count + 1;
 }
 
 static const PawnRules *pawnRulesFor(int movement) {
-    return movement == MOVEMENT_BEROLINA_PAWN ? &VARIANT.berolinaPawns
-                                              : &VARIANT.pawns;
+    if (movement == MOVEMENT_BEROLINA_PAWN) return &VARIANT.berolinaPawns;
+    if (movement == MOVEMENT_SERGEANT_PAWN) return &VARIANT.sergeantPawns;
+    return &VARIANT.pawns;
 }
 
 static bool isPromotionRank(const PawnRules *rules, int color, int sq) {
@@ -38,10 +44,32 @@ static bool isPromotionRank(const PawnRules *rules, int color, int sq) {
 static int addPawnMove(const Board *board, Move *moves, int count, int max,
                        int from, int to, int captured, int flags, int color,
                        const PawnRules *rules, int pawnType) {
-    if (isPromotionRank(rules, color, to)) {
-        for (int i = 0; i < rules->promotionTypeCount; i++) {
+    bool optionalRank = rules->optionalPromotion
+        && squareRank(to) == rules->optionalPromotionRank[color];
+    if (isPromotionRank(rules, color, to) || optionalRank) {
+        if (VARIANT.rules.promotionPool) {
+            bool any = false;
+            for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+                if (!pieceSpec(type)->present || type == PIECE_KING) continue;
+                if (board->capturedPool[color][type] == 0) continue;
+                any = true;
+                count = addMove(moves, count, max, from, to, pawnType, captured,
+                                type, flags | MOVE_PROMOTION);
+            }
+            if (!any) {
+                count = addMove(moves, count, max, from, to, pawnType, captured,
+                                PIECE_QUEEN, flags | MOVE_PROMOTION);
+            }
+        } else {
+            for (int i = 0; i < rules->promotionTypeCount; i++) {
+                count = addMove(moves, count, max, from, to, pawnType, captured,
+                                rules->promotionTypes[i], flags | MOVE_PROMOTION);
+            }
+        }
+        if (optionalRank) {
+            /* Grand Chess lets the pawn decline and promote later. */
             count = addMove(moves, count, max, from, to, pawnType, captured,
-                            rules->promotionTypes[i], flags | MOVE_PROMOTION);
+                            PIECE_NONE, flags);
         }
         if (VARIANT.rules.musketeer) {
             for (int slot = 0; slot < 2; slot++) {
@@ -73,6 +101,7 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
         int pushDir = rules->pushDir[us][p];
         int one = stepDirection(from, pushDir);
         if (one == SQ_NONE || board->squares[one] != SQUARE_EMPTY) continue;
+        if (VARIANT.rules.duck && one == board->duckSquare) continue;
 
         bool promotes = isPromotionRank(rules, us, one);
         if (capturesOnly && !promotes) continue;
@@ -90,6 +119,21 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
             for (int step = 2; step <= maxStep; step++) {
                 int to = stepDirection(previous, pushDir);
                 if (to == SQ_NONE || board->squares[to] != SQUARE_EMPTY) break;
+                if (VARIANT.rules.duck && to == board->duckSquare) break;
+                count = addMove(moves, count, max, from, to, pieceType,
+                                PIECE_NONE, PIECE_NONE, MOVE_DOUBLE_PUSH);
+                previous = to;
+            }
+        }
+        /* Wildebeest: any distance, but the destination must stay in the
+         * mover's own half. */
+        if (!capturesOnly && rules->freeAdvance && !(rules->noDoubleStepMask & (1u << us))) {
+            int previous = one;
+            for (int step = 2; step < BOARD_RANKS; step++) {
+                int to = stepDirection(previous, pushDir);
+                if (to == SQ_NONE || board->squares[to] != SQUARE_EMPTY) break;
+                if (squareRank(to) > rules->freeAdvanceMaxRank[us]) break;
+                if (VARIANT.rules.duck && to == board->duckSquare) break;
                 count = addMove(moves, count, max, from, to, pieceType,
                                 PIECE_NONE, PIECE_NONE, MOVE_DOUBLE_PUSH);
                 previous = to;
@@ -102,6 +146,7 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
         if (to == SQ_NONE) continue;
 
         int target = board->squares[to];
+        if (VARIANT.rules.duck && to == board->duckSquare) continue;
         if (target != SQUARE_EMPTY && pieceCodeColor(target) == them) {
             count = addPawnMove(board, moves, count, max, from, to,
                                 pieceCodeType(target), MOVE_CAPTURE, us, rules,
@@ -128,6 +173,7 @@ static int addTargetMoves(const Board *board, int from, int color, int pieceType
     while (!bbIsEmpty(targets)) {
         int to = bbLsb(targets);
         bbClearBit(&targets, to);
+        if (VARIANT.rules.duck && to == board->duckSquare) continue;
         int captured = board->squares[to] == SQUARE_EMPTY
             ? PIECE_NONE : pieceCodeType(board->squares[to]);
         count = addMove(moves, count, max, from, to, pieceType, captured,
@@ -194,6 +240,7 @@ static int generateComponent(const Board *board, int from, int color, int pieceT
     switch (component->movement) {
         case MOVEMENT_PAWN:
         case MOVEMENT_BEROLINA_PAWN:
+        case MOVEMENT_SERGEANT_PAWN:
             return generatePawn(board, from, color, pieceType, moves, count, max,
                                 capturesOnly, pawnRulesFor(component->movement));
 
@@ -267,7 +314,11 @@ static int generateCastling(const Board *board, Move *moves, int count, int max)
 
             int kingTo;
             int rookTo;
-            if (VARIANT.castling.style == CASTLE_STYLE_CHESS960) {
+            if (VARIANT.castling.customTargets) {
+                kingTo = VARIANT.castling.kingTo[us][king][side];
+                rookTo = VARIANT.castling.rookTo[us][king][side];
+                if (kingTo == SQ_NONE || rookTo == SQ_NONE) continue;
+            } else if (VARIANT.castling.style == CASTLE_STYLE_CHESS960) {
                 kingTo = fileRankSquare(side == 0 ? 6 : 2, rank);
                 rookTo = fileRankSquare(side == 0 ? 5 : 3, rank);
             } else {
@@ -350,7 +401,244 @@ static int generateFalconHunterEntries(const Board *board, Move *moves, int coun
     return count;
 }
 
-int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesOnly) {
+static uint8_t movegenMaskForType(int type) {
+    switch (type) {
+        case PIECE_PAWN: return 1;
+        case PIECE_KNIGHT: return 2;
+        case PIECE_BISHOP: return 4;
+        case PIECE_ROOK: return 8;
+        case PIECE_QUEEN: return 12;
+        default: return 0;
+    }
+}
+
+/* Append a component described on the fly (Absorption capability masks). */
+static int addMaskComponent(const Board *board, int from, int color, int type,
+                            int bit, Move *moves, int count, int max,
+                            bool capturesOnly) {
+    if (bit == 1) {
+        return generatePawn(board, from, color, type, moves, count, max,
+                            capturesOnly, &VARIANT.pawns);
+    }
+    PieceMoveSpec spec;
+    memset(&spec, 0, sizeof(spec));
+    if (bit == 2) {
+        spec.movement = MOVEMENT_LEAPER;
+        spec.leapGroup = 0; /* knight */
+    } else if (bit == 4) {
+        spec.movement = MOVEMENT_RIDER;
+        spec.rayGroup = 0;
+        spec.rayMask = 0x00F0;
+    } else {
+        spec.movement = MOVEMENT_RIDER;
+        spec.rayGroup = 0;
+        spec.rayMask = 0x000F;
+    }
+    return generateComponent(board, from, color, type, &spec, moves, count, max,
+                             capturesOnly);
+}
+
+static int addCrazyhouseDrops(const Board *board, Move *moves, int count, int max) {
+    if (!VARIANT.rules.crazyhouse) return count;
+    int us = board->turn;
+    int promotionRank = VARIANT.pawns.promotionRank[WHITE];
+
+    for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+        if (board->hand[us][type] == 0) continue;
+        if (!pieceSpec(type)->present) continue;
+        for (int sq = 0; sq < NUM_SQUARES; sq++) {
+            if (board->squares[sq] != SQUARE_EMPTY) continue;
+            if (VARIANT.rules.duck && sq == board->duckSquare) continue;
+            if (type == PIECE_PAWN) {
+                int rank = squareRank(sq);
+                if (rank == 0 || rank == BOARD_RANKS - 1) continue;
+            }
+            count = addMove(moves, count, max, SQUARE_EMPTY, sq, type,
+                            PIECE_NONE, PIECE_NONE, MOVE_DROP);
+        }
+    }
+
+    /* A dropped pawn on its second rank may still use the initial double
+     * step, so record it as unmoved. The engine has no per-piece moved flag;
+     * the pawn push generator only checks the rank. */
+    (void)promotionRank;
+    return count;
+}
+
+static int addStratomicLaunches(const Board *board, Move *moves, int count, int max) {
+    if (!VARIANT.rules.stratomic) return count;
+    int us = board->turn;
+    int them = opponent(us);
+    if (board->lostMajors[WHITE] + board->lostMajors[BLACK] == 0) return count;
+
+    for (int sq = 0; sq < NUM_SQUARES; sq++) {
+        int code = board->squares[sq];
+        if (code == SQUARE_EMPTY || pieceCodeColor(code) != us
+            || pieceCodeType(code) != PIECE_MISSILE) continue;
+        if (isSquareAttacked(board, sq, them)) continue;
+        for (int target = 0; target < NUM_SQUARES; target++) {
+            count = addMove(moves, count, max, sq, target, PIECE_MISSILE,
+                            PIECE_NONE, PIECE_NONE, MOVE_LAUNCH);
+        }
+    }
+    return count;
+}
+
+static int addSeirawanGates(const Board *board, Move *moves, int count, int max) {
+    if (!VARIANT.rules.seirawan) return count;
+    int us = board->turn;
+    int base = count;
+    for (int i = 0; i < base && count < max; i++) {
+        const Move *move = &moves[i];
+        if (move->flags & (MOVE_DROP | MOVE_LAUNCH)) continue;
+        if (move->piece == PIECE_PAWN) continue;
+        if (!(VARIANT.rules.gateMask[us] & (1u << squareFile(move->from)))) continue;
+        if (bbTest(board->vacated[us], move->from)) continue;
+
+        for (int slot = 0; slot < 2; slot++) {
+            if (!board->seirawanInHand[us][slot]) continue;
+            int type = slot == 0 ? PIECE_CHANCELLOR : PIECE_ARCHBISHOP;
+            if (!pieceSpec(type)->present) continue;
+            if (count >= max) return count;
+            moves[count] = *move;
+            moves[count].gateType = (uint8_t)type;
+            moves[count].gateTo = move->from;
+            count++;
+        }
+    }
+    return count;
+}
+
+/* Cheskers jump chains. */
+static int cheskersJumps(const Board *board, int origin, int at, int color, int type,
+                         bool man, Bitboard removed, uint8_t *path, int pathLen,
+                         Move *moves, int count, int max) {
+    static const int8_t DIAG[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    int forward = color == WHITE ? 1 : -1;
+    bool any = false;
+
+    for (int d = 0; d < 4; d++) {
+        int df = DIAG[d][0], dr = DIAG[d][1];
+        if (man && dr != forward) continue;
+        int mid = stepSquare(at, df, dr);
+        if (mid == SQ_NONE) continue;
+        if (bbTest(removed, mid)) continue;
+        int code = board->squares[mid];
+        if (code == SQUARE_EMPTY || pieceCodeColor(code) == color) continue;
+        int land = stepSquare(mid, df, dr);
+        if (land == SQ_NONE || board->squares[land] != SQUARE_EMPTY) continue;
+
+        any = true;
+        Bitboard next = removed;
+        bbSetBit(&next, mid);
+        uint8_t nextPath[12];
+        for (int i = 0; i < pathLen && i < 12; i++) nextPath[i] = path[i];
+        if (pathLen < 12) nextPath[pathLen] = (uint8_t)land;
+        count = cheskersJumps(board, origin, land, color, type, man, next,
+                              nextPath, pathLen + 1, moves, count, max);
+    }
+
+    if (!any && pathLen > 0) {
+        int finalSq = path[pathLen - 1];
+        int promotion = PIECE_NONE;
+        bool promote = man && squareRank(finalSq) == VARIANT.pawns.promotionRank[color];
+        int choices[3] = { PIECE_KING, PIECE_BISHOP, PIECE_CAMEL };
+        int n = promote ? 3 : 1;
+        for (int i = 0; i < n && count < max; i++) {
+            promotion = promote ? choices[i] : PIECE_NONE;
+            count = addMove(moves, count, max, origin, finalSq, type,
+                            PIECE_PAWN, promotion,
+                            MOVE_CAPTURE | (promote ? MOVE_PROMOTION : 0));
+            Move *m = &moves[count - 1];
+            m->pathLen = (uint8_t)(pathLen - 1);
+            for (int j = 0; j < pathLen - 1 && j < 8; j++) m->path[j] = path[j];
+        }
+    }
+    return count;
+}
+
+static int generateCheskers(const Board *board, Move *moves, int max, bool capturesOnly) {
+    int us = board->turn;
+    int count = 0;
+    static const int8_t DIAG[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+    int forward = us == WHITE ? 1 : -1;
+
+    /* Forced capture: if any jump exists, only jump chains are legal. */
+    bool haveJump = false;
+    for (int type = 0; type < PIECE_TYPE_COUNT && !haveJump; type++) {
+        if (type != PIECE_PAWN && type != PIECE_KING) continue;
+        Bitboard pieces = board->pieces[us][type];
+        while (!bbIsEmpty(pieces) && !haveJump) {
+            int sq = bbLsb(pieces);
+            bbClearBit(&pieces, sq);
+            for (int d = 0; d < 4 && !haveJump; d++) {
+                int df = DIAG[d][0], dr = DIAG[d][1];
+                if (type == PIECE_PAWN && dr != forward) continue;
+                int mid = stepSquare(sq, df, dr);
+                if (mid == SQ_NONE) continue;
+                int code = board->squares[mid];
+                if (code == SQUARE_EMPTY || pieceCodeColor(code) == us) continue;
+                int land = stepSquare(mid, df, dr);
+                if (land != SQ_NONE && board->squares[land] == SQUARE_EMPTY)
+                    haveJump = true;
+            }
+        }
+    }
+
+    if (haveJump) {
+        for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+            if (type != PIECE_PAWN && type != PIECE_KING) continue;
+            Bitboard pieces = board->pieces[us][type];
+            while (!bbIsEmpty(pieces) && count < max) {
+                int sq = bbLsb(pieces);
+                bbClearBit(&pieces, sq);
+                uint8_t path[12];
+                count = cheskersJumps(board, sq, sq, us, type, type == PIECE_PAWN,
+                                      bbEmptyValue(), path, 0, moves, count, max);
+            }
+        }
+        return count;
+    }
+    if (capturesOnly) return count;
+
+    for (int type = 0; type < PIECE_TYPE_COUNT && count < max; type++) {
+        if (!pieceSpec(type)->present) continue;
+        Bitboard pieces = board->pieces[us][type];
+        while (!bbIsEmpty(pieces) && count < max) {
+            int sq = bbLsb(pieces);
+            bbClearBit(&pieces, sq);
+
+            if (type == PIECE_PAWN || type == PIECE_KING) {
+                for (int d = 0; d < 4; d++) {
+                    int df = DIAG[d][0], dr = DIAG[d][1];
+                    if (type == PIECE_PAWN && dr != forward) continue;
+                    int to = stepSquare(sq, df, dr);
+                    if (to == SQ_NONE || board->squares[to] != SQUARE_EMPTY) continue;
+                    if (type == PIECE_PAWN
+                        && squareRank(to) == VARIANT.pawns.promotionRank[us]) {
+                        int choices[3] = { PIECE_KING, PIECE_BISHOP, PIECE_CAMEL };
+                        for (int i = 0; i < 3; i++)
+                            count = addMove(moves, count, max, sq, to, type, PIECE_NONE,
+                                            choices[i], MOVE_PROMOTION);
+                    } else {
+                        count = addMove(moves, count, max, sq, to, type, PIECE_NONE,
+                                        PIECE_NONE, 0);
+                    }
+                }
+            } else if (type == PIECE_BISHOP) {
+                count = addTargetMoves(board, sq, us, type,
+                                       riderAttacks(0, sq, 0x00F0, board->all),
+                                       moves, count, max, false);
+            } else if (type == PIECE_CAMEL) {
+                count = addTargetMoves(board, sq, us, type, leaperAttacks(2, sq),
+                                       moves, count, max, false);
+            }
+        }
+    }
+    return count;
+}
+
+static int generateBaseMoves(const Board *board, Move *moves, int max, bool capturesOnly) {
     int us = board->turn;
     int count = 0;
 
@@ -362,6 +650,25 @@ int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesO
         while (!bbIsEmpty(pieces) && count < max) {
             int from = bbLsb(pieces);
             bbClearBit(&pieces, from);
+
+            if (VARIANT.rules.absorption) {
+                uint8_t mask = board->absorbMask[from];
+                if (mask == 0) mask = movegenMaskForType(type);
+                if (type == PIECE_KING) {
+                    PieceMoveSpec kingSpec;
+                    memset(&kingSpec, 0, sizeof(kingSpec));
+                    kingSpec.movement = MOVEMENT_KING;
+                    kingSpec.leapGroup = 1;
+                    count = generateComponent(board, from, us, type, &kingSpec,
+                                              moves, count, max, capturesOnly);
+                }
+                for (int bit = 1; bit <= 8 && count < max; bit <<= 1) {
+                    if (!(mask & bit)) continue;
+                    count = addMaskComponent(board, from, us, type, bit, moves,
+                                             count, max, capturesOnly);
+                }
+                continue;
+            }
 
             PieceMoveSpec primary = {
                 .movement = spec->movement,
@@ -383,9 +690,50 @@ int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesO
         }
     }
 
+    /* Atomic: a king can never capture, because the explosion would destroy
+     * its own king. */
+    if (VARIANT.rules.atomic) {
+        int kept = 0;
+        for (int i = 0; i < count; i++) {
+            if (moves[i].piece == PIECE_KING && moves[i].captured != PIECE_NONE)
+                continue;
+            if (moves[i].piece == PIECE_KING
+                && (moves[i].flags & MOVE_ENPASSANT)) continue;
+            moves[kept++] = moves[i];
+        }
+        count = kept;
+    }
+
     if (!capturesOnly) count = generateCastling(board, moves, count, max);
     if (!capturesOnly) count = generateFalconHunterEntries(board, moves, count, max);
+    if (!capturesOnly) count = addCrazyhouseDrops(board, moves, count, max);
+    if (!capturesOnly) count = addStratomicLaunches(board, moves, count, max);
+    if (!capturesOnly) count = addSeirawanGates(board, moves, count, max);
 
+    return count;
+}
+
+int generatePseudoMoves(const Board *board, Move *moves, int max, bool capturesOnly) {
+    if (VARIANT.rules.cheskers) return generateCheskers(board, moves, max, capturesOnly);
+
+    if (!VARIANT.rules.duck) {
+        return generateBaseMoves(board, moves, max, capturesOnly);
+    }
+
+    Move base[MAX_MOVES];
+    int baseCount = generateBaseMoves(board, base, MAX_MOVES, capturesOnly);
+    int count = 0;
+    for (int i = 0; i < baseCount && count < max; i++) {
+        Board after = *board;
+        makeMove(&after, &base[i]);
+        for (int sq = 0; sq < NUM_SQUARES && count < max; sq++) {
+            if (after.squares[sq] != SQUARE_EMPTY) continue;
+            if (sq == after.duckSquare) continue;
+            moves[count] = base[i];
+            moves[count].duckTo = (uint8_t)sq;
+            count++;
+        }
+    }
     return count;
 }
 
@@ -396,13 +744,33 @@ bool kingPresent(const Board *board, int color) {
 }
 
 bool moveIsLegal(const Board *board, const Move *move) {
-    /* A king is never captured: checkmate ends the game first. This also keeps
-     * search from removing a royal piece from a multi-king position. */
-    if (move->captured == PIECE_KING) return false;
+    /* Kings are ordinary targets only in the capture-the-king modes. */
+    if (move->captured == PIECE_KING && !VARIANT.rules.captureKing) return false;
 
     Board after = *board;
     makeMove(&after, move);
+
+    if (VARIANT.rules.atomic) {
+        if (!kingPresent(&after, opponent(board->turn))) return true;
+        if (!kingPresent(&after, board->turn)) return false;
+        return !inCheck(&after, board->turn);
+    }
+
+    /* Antichess and Cheskers have no check: a move may expose or leave the
+     * king attacked, because it is not royal. */
+    if (VARIANT.rules.winCondition == WIN_ANTICHESS
+        || VARIANT.rules.winCondition == WIN_ALL_KINGS) {
+        return true;
+    }
+
+    if (!VARIANT.rules.kingless[board->turn] && !kingPresent(&after, board->turn))
+        return false;
+
     return !inCheck(&after, board->turn);
+}
+
+static bool moveCaptures(const Move *move) {
+    return move->captured != PIECE_NONE || (move->flags & MOVE_ENPASSANT);
 }
 
 int generateLegalMoves(Board *board, Move *moves, int max) {
@@ -412,6 +780,19 @@ int generateLegalMoves(Board *board, Move *moves, int max) {
 
     for (int i = 0; i < pseudoCount && count < max; i++) {
         if (moveIsLegal(board, &pseudo[i])) moves[count++] = pseudo[i];
+    }
+
+    /* Antichess: if any capture is legal, only captures are legal. */
+    if (VARIANT.rules.forcedCapture) {
+        int captures = 0;
+        for (int i = 0; i < count; i++)
+            if (moveCaptures(&moves[i])) captures++;
+        if (captures > 0) {
+            int kept = 0;
+            for (int i = 0; i < count; i++)
+                if (moveCaptures(&moves[i])) moves[kept++] = moves[i];
+            count = kept;
+        }
     }
     return count;
 }
@@ -457,8 +838,49 @@ int gameResult(const Board *board) {
     return GAME_ON;
 }
 
+static int pieceCount(const Board *board, int color) {
+    int total = 0;
+    for (int type = 0; type < PIECE_TYPE_COUNT; type++)
+        total += bbPopcount(board->pieces[color][type]);
+    return total;
+}
+
+static int kingCount(const Board *board, int color) {
+    int total = 0;
+    for (int king = 0; king < MAX_KINGS; king++)
+        if (board->kingSquare[color][king] != SQ_NONE) total++;
+    return total;
+}
+
 int gameStatus(const Board *board, int legalMoveCount) {
     uint8_t winCondition = VARIANT.rules.winCondition;
+
+    if (winCondition == WIN_ATOMIC) {
+        if (!kingPresent(board, WHITE)) return BLACK_WIN;
+        if (!kingPresent(board, BLACK)) return WHITE_WIN;
+        if (board->halfmoves >= 100) return GAME_DRAW;
+        if (legalMoveCount == 0) return GAME_DRAW;
+        return GAME_ON;
+    }
+
+    if (winCondition == WIN_ANTICHESS) {
+        /* A player wins by losing every piece, or by being stalemated. */
+        if (pieceCount(board, WHITE) == 0) return WHITE_WIN;
+        if (pieceCount(board, BLACK) == 0) return BLACK_WIN;
+        if (legalMoveCount == 0)
+            return board->turn == WHITE ? WHITE_WIN : BLACK_WIN;
+        if (board->halfmoves >= 100) return GAME_DRAW;
+        return GAME_ON;
+    }
+
+    if (winCondition == WIN_ALL_KINGS) {
+        if (kingCount(board, WHITE) == 0) return BLACK_WIN;
+        if (kingCount(board, BLACK) == 0) return WHITE_WIN;
+        if (legalMoveCount == 0)
+            return board->turn == WHITE ? BLACK_WIN : WHITE_WIN;
+        if (board->halfmoves >= 100) return GAME_DRAW;
+        return GAME_ON;
+    }
 
     if (winCondition == WIN_THREE_CHECK) {
         if (board->checkCount[WHITE] >= 3) return WHITE_WIN;
@@ -509,6 +931,7 @@ int gameStatus(const Board *board, int legalMoveCount) {
         return GAME_DRAW;
     }
 
-    if (insufficientMaterial(board)) return GAME_DRAW;
+    if (winCondition != WIN_ANTICHESS && insufficientMaterial(board))
+        return GAME_DRAW;
     return GAME_ON;
 }

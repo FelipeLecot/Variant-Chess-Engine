@@ -348,6 +348,87 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
                     if (!comma) break;
                     item = comma + 1;
                 }
+            } else if (strncmp(part, "duck=", 5) == 0) {
+                if (strcmp(part + 5, "-") == 0) {
+                    board->duckSquare = SQ_NONE;
+                } else {
+                    int consumed = 0;
+                    int sq = parseSquareName(part + 5, &consumed);
+                    if (sq != SQ_NONE && part[5 + consumed] == '\0')
+                        board->duckSquare = (int8_t)sq;
+                }
+            } else if (strncmp(part, "h=", 2) == 0) {
+                char *group = part + 2;
+                for (int color = 0; color < 2; color++) {
+                    char *comma = strchr(group, ',');
+                    if (comma) *comma = '\0';
+                    for (const char *c = group; *c; c++) {
+                        int type = pieceTypeFromLetter(*c);
+                        if (type >= 0 && board->hand[color][type] < 255)
+                            board->hand[color][type]++;
+                    }
+                    if (!comma) break;
+                    group = comma + 1;
+                }
+            } else if (strncmp(part, "s=", 2) == 0) {
+                if (strlen(part) >= 6) {
+                    board->seirawanInHand[WHITE][0] = part[2] == '1';
+                    board->seirawanInHand[WHITE][1] = part[3] == '1';
+                    board->seirawanInHand[BLACK][0] = part[5] == '1';
+                    board->seirawanInHand[BLACK][1] = part[6] == '1';
+                }
+            } else if (strncmp(part, "g=", 2) == 0) {
+                unsigned wm = 0, bm = 0;
+                if (sscanf(part + 2, "%x,%x", &wm, &bm) >= 1) {
+                    for (int sq = 0; sq < NUM_SQUARES && sq < 32; sq++) {
+                        if (wm & (1u << sq)) bbSetBit(&board->vacated[WHITE], sq);
+                        if (bm & (1u << sq)) bbSetBit(&board->vacated[BLACK], sq);
+                    }
+                }
+            } else if (strncmp(part, "a=", 2) == 0) {
+                char *item = part + 2;
+                while (*item) {
+                    char *comma = strchr(item, ',');
+                    if (comma) *comma = '\0';
+                    char *eq = strchr(item, '=');
+                    if (eq) {
+                        int consumed = 0;
+                        int sq = parseSquareName(item, &consumed);
+                        unsigned mask = 0;
+                        if (sq != SQ_NONE && sscanf(eq + 1, "%x", &mask) == 1)
+                            board->absorbMask[sq] = (uint8_t)mask;
+                    }
+                    if (!comma) break;
+                    item = comma + 1;
+                }
+            } else if (strncmp(part, "p=", 2) == 0) {
+                char *group = part + 2;
+                for (int color = 0; color < 2; color++) {
+                    char *comma = strchr(group, ',');
+                    if (comma) *comma = '\0';
+                    for (const char *c = group; *c; c++) {
+                        int type = pieceTypeFromLetter(*c);
+                        if (type >= 0 && board->capturedPool[color][type] < 255)
+                            board->capturedPool[color][type]++;
+                    }
+                    if (!comma) break;
+                    group = comma + 1;
+                }
+            } else if (strncmp(part, "pr=", 3) == 0) {
+                char *item = part + 3;
+                while (*item) {
+                    char *comma = strchr(item, ',');
+                    if (comma) *comma = '\0';
+                    int consumed = 0;
+                    int sq = parseSquareName(item, &consumed);
+                    if (sq != SQ_NONE && item[consumed] == '\0') {
+                        int code = board->squares[sq];
+                        if (code != SQUARE_EMPTY)
+                            bbSetBit(&board->promoted[pieceCodeColor(code)], sq);
+                    }
+                    if (!comma) break;
+                    item = comma + 1;
+                }
             } else if (strncmp(part, "ep=", 3) == 0) {
                 board->epTargets = bbEmptyValue();
                 char *item = part + 3;
@@ -404,6 +485,18 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
     }
 
     boardRecompute(board);
+    if (VARIANT.rules.absorption) {
+        for (int sq = 0; sq < NUM_SQUARES; sq++) {
+            if (board->squares[sq] == SQUARE_EMPTY) continue;
+            int type = pieceCodeType(board->squares[sq]);
+            uint8_t mask = type == PIECE_PAWN ? 1
+                : type == PIECE_KNIGHT ? 2
+                : type == PIECE_BISHOP ? 4
+                : type == PIECE_ROOK ? 8
+                : type == PIECE_QUEEN ? 12 : 0;
+            if (board->absorbMask[sq] == 0) board->absorbMask[sq] = mask;
+        }
+    }
     return true;
 }
 
@@ -502,6 +595,118 @@ void boardToFen(const Board *board, char *out, size_t outSize) {
         used += (size_t)snprintf(out + used, outSize - used, " ;checks=%d%d",
                                  board->checkCount[WHITE], board->checkCount[BLACK]);
     }
+    if (VARIANT.rules.duck) {
+        if (board->duckSquare == SQ_NONE) {
+            used += (size_t)snprintf(out + used, outSize - used, " ;duck=-");
+        } else {
+            used += (size_t)snprintf(out + used, outSize - used, " ;duck=%c%d",
+                                     'a' + squareFile(board->duckSquare),
+                                     squareRank(board->duckSquare) + 1);
+        }
+    }
+
+    if (VARIANT.rules.crazyhouse) {
+        bool anyHand = false;
+        for (int color = 0; color < 2; color++)
+            for (int type = 0; type < PIECE_TYPE_COUNT; type++)
+                if (board->hand[color][type]) anyHand = true;
+        if (anyHand) {
+            used += (size_t)snprintf(out + used, outSize - used, " ;h=");
+            for (int color = 0; color < 2; color++) {
+                if (color) used += (size_t)snprintf(out + used, outSize - used, ",");
+                for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+                    char letter = pieceSpec(type)->letter;
+                    for (int i = 0; i < board->hand[color][type]; i++)
+                        used += (size_t)snprintf(out + used, outSize - used, "%c", letter);
+                }
+            }
+        }
+        if (!bbIsEmpty(board->promoted[WHITE]) || !bbIsEmpty(board->promoted[BLACK])) {
+            used += (size_t)snprintf(out + used, outSize - used, ";pr=");
+            bool first = true;
+            for (int sq = 0; sq < NUM_SQUARES; sq++) {
+                if (!bbTest(board->promoted[WHITE], sq)
+                    && !bbTest(board->promoted[BLACK], sq)) continue;
+                used += (size_t)snprintf(out + used, outSize - used, "%s%c%d",
+                                         first ? "" : ",", 'a' + squareFile(sq),
+                                         squareRank(sq) + 1);
+                first = false;
+            }
+        }
+    }
+
+    if (VARIANT.rules.seirawan
+        && (!board->seirawanInHand[WHITE][0] || !board->seirawanInHand[WHITE][1]
+            || !board->seirawanInHand[BLACK][0] || !board->seirawanInHand[BLACK][1]
+            || !bbIsEmpty(board->vacated[WHITE]) || !bbIsEmpty(board->vacated[BLACK]))) {
+        unsigned wm = 0, bm = 0;
+        for (int sq = 0; sq < NUM_SQUARES && sq < 32; sq++) {
+            if (bbTest(board->vacated[WHITE], sq)) wm |= 1u << sq;
+            if (bbTest(board->vacated[BLACK], sq)) bm |= 1u << sq;
+        }
+        used += (size_t)snprintf(out + used, outSize - used,
+                                 " ;s=%d%d,%d%d;g=%x,%x",
+                                 board->seirawanInHand[WHITE][0] ? 1 : 0,
+                                 board->seirawanInHand[WHITE][1] ? 1 : 0,
+                                 board->seirawanInHand[BLACK][0] ? 1 : 0,
+                                 board->seirawanInHand[BLACK][1] ? 1 : 0, wm, bm);
+    }
+
+    if (VARIANT.rules.absorption) {
+        bool any = false;
+        for (int sq = 0; sq < NUM_SQUARES; sq++) {
+            if (!board->absorbMask[sq]) continue;
+            int type = board->squares[sq] == SQUARE_EMPTY
+                ? -1 : pieceCodeType(board->squares[sq]);
+            uint8_t base = type == PIECE_PAWN ? 1
+                : type == PIECE_KNIGHT ? 2
+                : type == PIECE_BISHOP ? 4
+                : type == PIECE_ROOK ? 8
+                : type == PIECE_QUEEN ? 12 : 0;
+            if (board->absorbMask[sq] != base) any = true;
+        }
+        if (any) {
+            used += (size_t)snprintf(out + used, outSize - used, " ;a=");
+            bool first = true;
+            for (int sq = 0; sq < NUM_SQUARES; sq++) {
+                if (!board->absorbMask[sq]) continue;
+                int type = board->squares[sq] == SQUARE_EMPTY
+                    ? -1 : pieceCodeType(board->squares[sq]);
+                uint8_t base = type == PIECE_PAWN ? 1
+                    : type == PIECE_KNIGHT ? 2
+                    : type == PIECE_BISHOP ? 4
+                    : type == PIECE_ROOK ? 8
+                    : type == PIECE_QUEEN ? 12 : 0;
+                if (board->absorbMask[sq] == base) continue;
+                used += (size_t)snprintf(out + used, outSize - used, "%s%c%d=%x",
+                                         first ? "" : ",", 'a' + squareFile(sq),
+                                         squareRank(sq) + 1, board->absorbMask[sq]);
+                first = false;
+            }
+        }
+    }
+
+    if (VARIANT.rules.promotionPool) {
+        bool anyPool = false;
+        for (int color = 0; color < 2; color++)
+            for (int type = 0; type < PIECE_TYPE_COUNT; type++)
+                if (board->capturedPool[color][type]) anyPool = true;
+        if (anyPool) used += (size_t)snprintf(out + used, outSize - used, " ;p=");
+        for (int color = 0; anyPool && color < 2; color++) {
+            if (color) used += (size_t)snprintf(out + used, outSize - used, ",");
+            for (int type = 0; type < PIECE_TYPE_COUNT; type++)
+                for (int i = 0; i < board->capturedPool[color][type]; i++)
+                    used += (size_t)snprintf(out + used, outSize - used, "%c",
+                                             pieceSpec(type)->letter);
+        }
+    }
+
+    if (VARIANT.rules.stratomic
+        && (board->lostMajors[WHITE] || board->lostMajors[BLACK])) {
+        used += (size_t)snprintf(out + used, outSize - used, " ;lm=%d,%d",
+                                 board->lostMajors[WHITE], board->lostMajors[BLACK]);
+    }
+
     if (VARIANT.rules.musketeer) {
         used += (size_t)snprintf(out + used, outSize - used, " ;m=");
         for (int color = 0; color < 2; color++) {

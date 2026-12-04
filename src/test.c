@@ -136,6 +136,9 @@ static void test_uci_round_trip(void) {
 }
 
 static void test_promotion_choices(void) {
+    if (BOARD_FILES != 8 || BOARD_RANKS != 8) return;
+    if (VARIANT.rules.cheskers || VARIANT.rules.duck) return;
+    if (VARIANT.rules.promotionPool) return;
 #if defined(VARIANT_SIX)
     Board board = boardFromFen("5k/P5/6/6/6/2K3 w - - 0 1");
     int from = fileRankSquare(0, 4);
@@ -182,6 +185,8 @@ static void test_promotion_choices(void) {
 }
 
 static void test_checkmate_and_stalemate(void) {
+    if (VARIANT.rules.winCondition != WIN_STANDARD) return;
+    if (VARIANT.rules.duck) return;
 #if defined(VARIANT_SIX)
     Board mate = boardFromFen("kQ4/2K3/6/6/6/6 b - - 0 1");
     Board stale = boardFromFen("k5/2Q3/2K3/6/6/6 b - - 0 1");
@@ -266,6 +271,11 @@ static void test_mirror_perft(void) {
      * are intentionally asymmetric between the two sides. */
     if (VARIANT.rules.startMode == START_CHESS960) return;
     if (VARIANT.rules.kingless[WHITE] || VARIANT.rules.kingless[BLACK]) return;
+    if (VARIANT.castling.customTargets) return;
+    if (VARIANT.rules.duck || VARIANT.rules.cheskers || VARIANT.rules.absorption
+        || VARIANT.rules.seirawan || VARIANT.rules.atomic
+        || VARIANT.rules.andernach || VARIANT.rules.crazyhouse
+        || VARIANT.pawns.freeAdvance || VARIANT.rules.stratomic) return;
 
     Board board = boardStart();
 
@@ -403,7 +413,8 @@ static void test_berolina_pawn(void) {
 }
 
 static void test_standard_en_passant(void) {
-    if (BOARD_FILES != 8 || !pieceSpec(PIECE_PAWN)->present) return;
+    if (BOARD_FILES != 8 || BOARD_RANKS != 8 || !pieceSpec(PIECE_PAWN)->present) return;
+    if (VARIANT.rules.cheskers) return;
 
     Board board = boardFromFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1");
     Move move;
@@ -577,6 +588,7 @@ static void test_musketeer_random_setup(void) {
 }
 
 static void test_fairy_movement(void) {
+    if (BOARD_FILES != 8 || BOARD_RANKS != 8) return;
     Move move;
     char fen[128];
 
@@ -607,13 +619,19 @@ static void test_fairy_movement(void) {
     }
 
     if (pieceSpec(PIECE_CHANCELLOR)->present) {
-        Board board = boardFromFen("k7/8/8/8/4L3/8/8/7K w - - 0 1");
+        char fen[64];
+        snprintf(fen, sizeof(fen), "k7/8/8/8/4%c3/8/8/7K w - - 0 1",
+                 pieceSpec(PIECE_CHANCELLOR)->letter);
+        Board board = boardFromFen(fen);
         TEST_ASSERT_TRUE(parseUciMove(&board, "e4e8", &move));
         TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
     }
 
     if (pieceSpec(PIECE_ARCHBISHOP)->present) {
-        Board board = boardFromFen("k7/8/8/8/4A3/8/8/7K w - - 0 1");
+        char fen[64];
+        snprintf(fen, sizeof(fen), "k7/8/8/8/4%c3/8/8/7K w - - 0 1",
+                 pieceSpec(PIECE_ARCHBISHOP)->letter);
+        Board board = boardFromFen(fen);
         TEST_ASSERT_TRUE(parseUciMove(&board, "e4h7", &move));
         TEST_ASSERT_TRUE(parseUciMove(&board, "e4f6", &move));
     }

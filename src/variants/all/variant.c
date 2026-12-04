@@ -32,6 +32,23 @@ const VariantDef VARIANT = {
         [PIECE_HAWK] = C8_PIECE_HAWK,
         [PIECE_FORTRESS] = C8_PIECE_FORTRESS,
         [PIECE_SPIDER] = C8_PIECE_SPIDER,
+        /* Large-board pieces exist so the editor can parse them; this hidden
+         * 8x8 build never places them. Duplicate letters are fine: the FEN
+         * parser resolves to the first matching type. */
+        [PIECE_BEAR] = { .name = "bear", .present = true, .letter = 'O',
+                         .value = 450, .movement = MOVEMENT_LEAPER,
+                         .leapGroup = C8_LEAP_KNIGHT },
+        [PIECE_WILDEBEEST] = { .name = "wildebeest", .present = true, .letter = 'W',
+                               .value = 600, .movement = MOVEMENT_LEAPER,
+                               .leapGroup = C8_LEAP_KNIGHT },
+        [PIECE_SERGEANT] = { .name = "sergeant", .present = true, .letter = 'S',
+                             .value = 120, .movement = MOVEMENT_SERGEANT_PAWN },
+        [PIECE_MISSILE] = { .name = "nuclea", .present = true, .letter = 'X',
+                            .value = 400, .movement = MOVEMENT_KING,
+                            .leapGroup = C8_LEAP_KING },
+        [PIECE_MAHARAJAH] = { .name = "maharajah", .present = true, .letter = 'M',
+                              .value = 20000, .movement = MOVEMENT_LEAPER,
+                              .leapGroup = C8_LEAP_KING }
     },
 
     .directions = { 8, C8_DIRECTIONS },
@@ -42,6 +59,7 @@ const VariantDef VARIANT = {
 
     .pawns = C8_PAWN_RULES,
     .berolinaPawns = C8_BEROLINA_RULES,
+    .sergeantPawns = C8_PAWN_RULES,
     .castling = C8_CASTLING_NONE,
     .rules = { .defaultDepth = 3 }
 };

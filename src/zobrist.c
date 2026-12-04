@@ -59,8 +59,20 @@ uint64_t zobStateKey(const Board *board) {
                | ((uint64_t)board->fairyInHand[BLACK][1] << 3)
                | ((uint64_t)board->lostMajors[WHITE] << 8)
                | ((uint64_t)board->lostMajors[BLACK] << 16));
+    if (board->duckSquare != SQ_NONE)
+        key ^= mix((uint64_t)(uint8_t)board->duckSquare + 0x800);
     for (int color = 0; color < 2; color++) {
+        for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+            if (board->hand[color][type])
+                key ^= mix((uint64_t)board->hand[color][type]
+                           + 0x900 + (uint64_t)(color * PIECE_TYPE_COUNT + type) * 256);
+            if (board->capturedPool[color][type])
+                key ^= mix((uint64_t)board->capturedPool[color][type]
+                           + 0xA00 + (uint64_t)(color * PIECE_TYPE_COUNT + type) * 256);
+        }
         for (int slot = 0; slot < 2; slot++) {
+            key ^= mix((uint64_t)board->seirawanInHand[color][slot] + 0xB00
+                       + (uint64_t)(color * 2 + slot) * 8);
             key ^= mix((uint64_t)board->musketeerType[color][slot] + 0x600
                        + ((uint64_t)(color * 2 + slot) << 8));
             key ^= mix((uint64_t)(uint8_t)board->musketeerGate[color][slot] + 0x700

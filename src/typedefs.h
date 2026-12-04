@@ -46,6 +46,12 @@ enum PieceType {
     PIECE_HAWK,
     PIECE_FORTRESS,
     PIECE_SPIDER,
+    /* Large-board and mechanic variants. */
+    PIECE_BEAR,
+    PIECE_WILDEBEEST,
+    PIECE_SERGEANT,
+    PIECE_MISSILE,
+    PIECE_MAHARAJAH,
     PIECE_TYPE_COUNT
 };
 
@@ -69,7 +75,8 @@ enum MoveFlag {
     MOVE_CASTLE      = 1 << 2,
     MOVE_DOUBLE_PUSH = 1 << 3,
     MOVE_PROMOTION   = 1 << 4,
-    MOVE_DROP        = 1 << 5
+    MOVE_DROP        = 1 << 5,
+    MOVE_LAUNCH      = 1 << 6
 };
 
 typedef struct {
@@ -82,6 +89,11 @@ typedef struct {
     uint8_t castleSide; /* 0 = kingside, 1 = queenside, for MOVE_CASTLE */
     uint8_t castleKing; /* king slot that castles, for multi-king variants */
     uint8_t castleRookFrom; /* castling rook origin, for 960 notation */
+    uint8_t duckTo;     /* Duck Chess: duck destination, SQUARE_EMPTY = none */
+    uint8_t gateType;   /* Seirawan: in-hand type placed on gateTo */
+    uint8_t gateTo;     /* Seirawan: vacated back-rank square */
+    uint8_t pathLen;    /* Cheskers: jump chain length, 0 for a simple move */
+    uint8_t path[8];    /* Cheskers: squares after the first landing */
     int score;         /* search move-ordering score */
 } Move;
 
@@ -120,6 +132,25 @@ typedef struct {
      * helper, or SQ_NONE when the piece has gated or been lost. */
     uint8_t musketeerType[2][2];
     int8_t musketeerGate[2][2];
+
+    /* Duck Chess: the neutral duck, or SQ_NONE while it is off the board. */
+    int8_t duckSquare;
+
+    /* Crazyhouse hand, indexed by piece type. */
+    uint8_t hand[2][PIECE_TYPE_COUNT];
+    /* Seirawan: [color][0 = elephant, 1 = hawk] still in hand. */
+    uint8_t seirawanInHand[2][2];
+    /* Seirawan: back-rank squares already vacated once. */
+    Bitboard vacated[2];
+
+    /* Absorption: capability mask per square, bit 0 P, 1 N, 2 B, 3 R. */
+    uint8_t absorbMask[NUM_SQUARES];
+
+    /* Crazyhouse: pieces that came from promotion revert to a pawn when taken. */
+    Bitboard promoted[2];
+
+    /* Grand Chess: pieces of each colour that have been captured. */
+    uint8_t capturedPool[2][PIECE_TYPE_COUNT];
 } Board;
 
 enum GameResult {

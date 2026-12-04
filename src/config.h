@@ -93,6 +93,78 @@
 #define VARIANT_ID   "cannon"
 #define BOARD_FILES  8
 #define BOARD_RANKS  8
+#elif defined(VARIANT_EMBASSY)
+#define VARIANT_ID   "embassy"
+#define BOARD_FILES  10
+#define BOARD_RANKS  8
+#elif defined(VARIANT_GOTHIC)
+#define VARIANT_ID   "gothic"
+#define BOARD_FILES  10
+#define BOARD_RANKS  8
+#elif defined(VARIANT_JANUS)
+#define VARIANT_ID   "janus"
+#define BOARD_FILES  10
+#define BOARD_RANKS  8
+#elif defined(VARIANT_GRAND)
+#define VARIANT_ID   "grand"
+#define BOARD_FILES  10
+#define BOARD_RANKS  10
+#elif defined(VARIANT_MODERN)
+#define VARIANT_ID   "modern"
+#define BOARD_FILES  9
+#define BOARD_RANKS  9
+#elif defined(VARIANT_BEAR)
+#define VARIANT_ID   "bear"
+#define BOARD_FILES  10
+#define BOARD_RANKS  10
+#elif defined(VARIANT_WILDEBEEST)
+#define VARIANT_ID   "wildebeest"
+#define BOARD_FILES  11
+#define BOARD_RANKS  10
+#elif defined(VARIANT_WOLF)
+#define VARIANT_ID   "wolf"
+#define BOARD_FILES  8
+#define BOARD_RANKS  10
+#elif defined(VARIANT_MAHARAJAH)
+#define VARIANT_ID   "maharajah"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_SEIRAWAN)
+#define VARIANT_ID   "seirawan"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ATOMIC)
+#define VARIANT_ID   "atomic"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ANTICHESS)
+#define VARIANT_ID   "antichess"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_CRAZYHOUSE)
+#define VARIANT_ID   "crazyhouse"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_DUCK)
+#define VARIANT_ID   "duck"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ANDERNACH)
+#define VARIANT_ID   "andernach"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_ABSORPTION)
+#define VARIANT_ID   "absorption"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
+#elif defined(VARIANT_STRATOMIC)
+#define VARIANT_ID   "stratomic"
+#define BOARD_FILES  10
+#define BOARD_RANKS  10
+#elif defined(VARIANT_CHESKERS)
+#define VARIANT_ID   "cheskers"
+#define BOARD_FILES  8
+#define BOARD_RANKS  8
 #else
 #error "Select a variant with -DVARIANT_<NAME> (make VARIANT=...)"
 #endif
@@ -103,13 +175,20 @@
 #define BB_WORDS ((NUM_SQUARES + 63) / 64)
 
 /* Hard cap on generated moves from one position. Double Chess has two full
- * armies per side, so its widest positions need more than Shako's. */
+ * armies per side, Duck Chess multiplies every move by the duck destinations,
+ * and Crazyhouse adds drops, so those builds get a larger cap. */
+#if defined(VARIANT_DUCK)
+#define MAX_MOVES 4096
+#elif defined(VARIANT_CRAZYHOUSE) || defined(VARIANT_ABSORPTION)
+#define MAX_MOVES 1024
+#else
 #define MAX_MOVES 512
+#endif
 
 #define MAX_SEARCH_DEPTH 64
 
 /* A side may have more than one royal king (Double Chess has two). */
-#define MAX_KINGS 2
+#define MAX_KINGS 4
 
 /* Longest straight/diagonal ray on a rectangular board. A ray never contains
  * the source square, so the longest one has MAX_RAY_LEN - 1 squares. */

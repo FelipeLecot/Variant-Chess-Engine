@@ -25,7 +25,8 @@ typedef enum {
     MOVEMENT_DIRECTIONAL_RIDER,/* forward/backward ray masks, e.g. falcon  */
     MOVEMENT_GRASSHOPPER,      /* jump one hurdle, land immediately beyond */
     MOVEMENT_NIGHTRIDER,       /* repeated leaper along a straight line    */
-    MOVEMENT_BEROLINA_PAWN     /* diagonal push, straight capture          */
+    MOVEMENT_BEROLINA_PAWN,    /* diagonal push, straight capture          */
+    MOVEMENT_SERGEANT_PAWN     /* pawn-like, never promotes                */
 } MovementKind;
 
 /* A piece may combine several movement components. The primary fields on
@@ -44,6 +45,7 @@ typedef struct {
 typedef struct {
     const char *name;
     bool present;
+    bool royal;       /* tracked as a king, even when not PIECE_KING */
     char letter;      /* FEN letter, uppercase; black uses tolower() */
     int value;        /* centipawns                                  */
     uint8_t movement; /* MovementKind                                */
@@ -85,13 +87,23 @@ typedef struct {
     int8_t promotionRank[2];
     int8_t promotionTypes[8];
     int promotionTypeCount;
+    /* Wildebeest: a pawn may advance any distance while the destination
+     * stays in its own half. */
+    bool freeAdvance;
+    int8_t freeAdvanceMaxRank[2];
+    /* Grand Chess: promotion is optional on an earlier rank. */
+    bool optionalPromotion;
+    int8_t optionalPromotionRank[2];
 } PawnRules;
 
 typedef enum {
     WIN_STANDARD = 0,
     WIN_ELIMINATION,   /* one side wins by eliminating the other's pieces */
     WIN_KING_OF_THE_HILL,
-    WIN_THREE_CHECK
+    WIN_THREE_CHECK,
+    WIN_ANTICHESS,     /* the side with no legal move or no pieces wins */
+    WIN_ATOMIC,        /* a destroyed king loses; there is no checkmate */
+    WIN_ALL_KINGS      /* a side loses when its last king is captured */
 } WinCondition;
 
 typedef enum {
@@ -107,6 +119,18 @@ typedef struct {
     bool falconHunter;      /* reserve entry rules                       */
     bool threeCheck;        /* track checks and win at three             */
     bool musketeer;         /* two reserve pieces gate from the back rank */
+    bool forcedCapture;     /* a capture must be played when one exists  */
+    bool captureKing;       /* kings are ordinary targets                 */
+    bool atomic;            /* captures explode, a dead king loses       */
+    bool andernach;         /* a capturing piece changes colour          */
+    bool crazyhouse;        /* captured pieces go to hand and may drop   */
+    bool duck;              /* every turn also moves the neutral duck    */
+    bool absorption;        /* pieces accumulate captured capabilities   */
+    bool cheskers;          /* checkers jumps, multiple capturable kings */
+    bool seirawan;          /* two in-hand pieces gate from the back rank */
+    uint16_t gateMask[2];   /* per colour: files that can open a gate      */
+    bool promotionPool;     /* promote only to a previously captured piece */
+    bool stratomic;         /* missile launch turns                    */
     uint8_t defaultDepth;   /* per-mode search default, 0 = engine default */
     StartMode startMode;
     uint8_t randomPool[16]; /* piece types for START_RANDOM_ARMY         */
@@ -126,6 +150,10 @@ typedef struct {
     /* [color][king slot][0 = kingside, 1 = queenside] */
     int16_t rookHome[2][MAX_KINGS][2];
     uint16_t rightBit[2][MAX_KINGS][2];
+    /* Optional explicit destinations (Janus, Bear, Embassy). */
+    bool customTargets;
+    int16_t kingTo[2][MAX_KINGS][2];
+    int16_t rookTo[2][MAX_KINGS][2];
 } CastlingRules;
 
 typedef struct {
@@ -143,6 +171,7 @@ typedef struct {
 
     PawnRules pawns;
     PawnRules berolinaPawns;
+    PawnRules sergeantPawns;
     CastlingRules castling;
     VariantRules rules;
 } VariantDef;
@@ -152,6 +181,12 @@ extern const VariantDef VARIANT;
 
 static inline const PieceSpec *pieceSpec(int type) {
     return &VARIANT.pieces[type];
+}
+
+static inline bool pieceIsRoyal(int type) {
+    if (type == PIECE_KING) return true;
+    if (type < 0 || type >= PIECE_TYPE_COUNT) return false;
+    return VARIANT.pieces[type].present && VARIANT.pieces[type].royal;
 }
 
 static inline bool piecePresent(int type) {
