@@ -259,7 +259,10 @@ Each iteration is negamax with alpha-beta:
 
 - transposition table probe (non-root only; root still uses the entry for move ordering)
 - mate scores stored relative to the storing node, so mate distance survives a TT hit
-- repetition draw if the current hash appeared on the search path four or more plies back
+- mate scores use the same root-relative ply in negamax and quiescence, so a mate in
+  one always outscores a mate in two
+- repetition draw if the current hash appeared on the search path four or more plies
+  back, or twice in the game history supplied by the JSON layer
 - fifty-move draw at `halfmoves >= 100`
 - move ordering: TT move, promotions, MVV-LVA captures, killers, history
 - PVS: first move full window, later moves null-window scout then re-search
@@ -272,8 +275,10 @@ trustworthy score must key on it, not on the requested depth.
 
 ## 10. Limits and next steps
 
-- Repetition detection is path-local, not a full game history. That is standard for
-  search; the platform should keep the authoritative game history.
+- Repetition detection combines the search path with the optional `history` array from
+  the JSON request. The platform keeps the authoritative history and sends its recent
+  window (the last 128 positions); a third occurrence is a draw. UCI searches remain
+  path-local because the protocol keeps the game history in the client.
 - No aspiration windows, null-move pruning, late move reductions, or SEE yet.
 - The TT is direct-mapped and fixed-size; `setoption name Hash value N` reallocates it.
 - `go infinite` is capped because the UCI loop is synchronous.

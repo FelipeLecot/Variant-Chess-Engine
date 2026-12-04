@@ -16,6 +16,11 @@ typedef struct {
     long long winc;
     long long binc;
     int movestogo;
+
+    /* Position hashes from before the search root, oldest first. A third
+     * occurrence of the same position is a draw. May be NULL/0. */
+    const uint64_t *historyHashes;
+    int historyCount;
 } SearchLimits;
 
 typedef struct {

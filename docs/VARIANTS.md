@@ -149,6 +149,11 @@ The engine treats these as draws:
 Cannons are deliberately excluded from that shortcut: a cannon needs a screen, so its
 endgame value is not comparable to a bishop's.
 
+Repeat positions are also draws: the JSON layer counts the optional `history` array and
+ends the game when a position appears for the third time. The fifty-move rule uses the
+FEN halfmove clock (`halfmoves >= 100`). Both are chess-wide rules, so every variant build
+uses them.
+
 ---
 
 # 8x8 flat variants

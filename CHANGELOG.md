@@ -4,6 +4,30 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.6.1] - 2026-12-04
+
+### Added
+
+- Threefold-repetition draws in the JSON layer. `legal-moves`, `apply-move` and
+  `analyze` accept an optional `history` array of earlier FENs; a third occurrence
+  ends the game with `"drawReason": "threefold-repetition"` and scores 0 in search.
+- `drawReason` on draw results (`threefold-repetition`, `fifty-move`,
+  `insufficient-material`, `stalemate`).
+
+### Fixed
+
+- Quiescence now offsets mate scores by the root-relative ply. A mate in two no
+  longer outscores a mate in one, which made King of the Hill games shuffle a
+  queen instead of mating.
+
+## [0.6.0] - 2026-12-04
+
+### Added
+
+- Eighteen documented variants: Embassy, Gothic, Janus, Grand, Modern, Bear,
+  Wildebeest, Wolf, Maharajah, Seirawan, Atomic, Antichess, Crazyhouse, Duck,
+  Andernach, Absorption, Stratomic and Cheskers.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

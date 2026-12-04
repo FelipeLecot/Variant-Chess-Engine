@@ -13,6 +13,7 @@
 
 #define ENGINE_MAX_DEPTH 64
 #define ENGINE_DEFAULT_DEPTH 5
+#define ENGINE_MAX_HISTORY 2048
 
 static const char *jsonStringField(cJSON *root, const char *key, const char *fallback) {
     cJSON *field = cJSON_GetObjectItemCaseSensitive(root, key);
@@ -42,7 +43,42 @@ static bool loadPosition(Board *board, const char *position) {
     return parseFen(board, position, error, sizeof(error));
 }
 
-static void addGameOverFields(cJSON *json, Board *board) {
+/* Optional `history` array of FEN strings, oldest first, excluding the
+ * request's current position. Position hashes ignore the move clocks, so an
+ * old FEN is enough to count repetitions. Longer games keep the newest
+ * entries, which are the ones a repetition can still reach. */
+static int loadHistory(cJSON *body, uint64_t *hashes, int max) {
+    if (!body || max <= 0) return 0;
+
+    cJSON *array = cJSON_GetObjectItemCaseSensitive(body, "history");
+    if (!array || !cJSON_IsArray(array)) return 0;
+
+    int total = cJSON_GetArraySize(array);
+    int first = total > max ? total - max : 0;
+    int count = 0;
+
+    for (int i = first; i < total; i++) {
+        cJSON *item = cJSON_GetArrayItem(array, i);
+        if (!item || !cJSON_IsString(item)) continue;
+
+        Board board;
+        char error[128];
+        if (parseFen(&board, item->valuestring, error, sizeof(error)))
+            hashes[count++] = board.hash;
+    }
+
+    return count;
+}
+
+static int countHistory(const uint64_t *hashes, int count, uint64_t hash) {
+    int seen = 0;
+    for (int i = 0; i < count; i++)
+        if (hashes[i] == hash) seen++;
+    return seen;
+}
+
+static void addGameOverFields(cJSON *json, Board *board,
+                              const uint64_t *history, int historyLen) {
     Move moves[MAX_MOVES];
     int count = generateLegalMoves(board, moves, MAX_MOVES);
     bool check = inCheck(board, board->turn);
@@ -51,14 +87,28 @@ static void addGameOverFields(cJSON *json, Board *board) {
 
     int status = gameStatus(board, count);
     if (status == GAME_ON) {
+        /* The current position is the third occurrence when it already
+         * appeared twice before this move/search. */
+        if (countHistory(history, historyLen, board->hash) >= 2) {
+            cJSON_AddStringToObject(json, "gameOver", "draw");
+            cJSON_AddStringToObject(json, "drawReason", "threefold-repetition");
+            cJSON_AddNullToObject(json, "winner");
+            return;
+        }
+
         cJSON_AddNullToObject(json, "gameOver");
+        cJSON_AddNullToObject(json, "drawReason");
         cJSON_AddNullToObject(json, "winner");
         return;
     }
 
     if (status == GAME_DRAW) {
+        const char *reason = count == 0 && !check ? "stalemate"
+                           : board->halfmoves >= 100 ? "fifty-move"
+                           : "insufficient-material";
         cJSON_AddStringToObject(json, "gameOver",
                                 count == 0 && !check ? "stalemate" : "draw");
+        cJSON_AddStringToObject(json, "drawReason", reason);
         cJSON_AddNullToObject(json, "winner");
         return;
     }
@@ -66,6 +116,7 @@ static void addGameOverFields(cJSON *json, Board *board) {
     const char *winner = status == WHITE_WIN ? "white" : "black";
     const char *reason = (count == 0 && check) ? "checkmate" : "win";
     cJSON_AddStringToObject(json, "gameOver", reason);
+    cJSON_AddNullToObject(json, "drawReason");
     cJSON_AddStringToObject(json, "winner", winner);
 }
 
@@ -95,6 +146,8 @@ char *engineLegalMoves(const char *requestJson) {
 
     cJSON *body = cJSON_Parse(requestJson);
     const char *position = body ? jsonStringField(body, "position", "") : "";
+    uint64_t history[ENGINE_MAX_HISTORY];
+    int historyLen = loadHistory(body, history, ENGINE_MAX_HISTORY);
 
     Board board;
     if (!loadPosition(&board, position)) {
@@ -121,7 +174,7 @@ char *engineLegalMoves(const char *requestJson) {
         cJSON_AddItemToArray(array, move);
     }
 
-    addGameOverFields(json, &board);
+    addGameOverFields(json, &board, history, historyLen);
     cJSON_AddStringToObject(json, "generatedBy", "variant-engine-" VARIANT_ID);
 
     if (body) cJSON_Delete(body);
@@ -134,6 +187,8 @@ char *engineApplyMove(const char *requestJson) {
     cJSON *body = cJSON_Parse(requestJson);
     const char *position = body ? jsonStringField(body, "position", "") : "";
     const char *notation = body ? jsonStringField(body, "notation", "") : "";
+    uint64_t history[ENGINE_MAX_HISTORY];
+    int historyLen = loadHistory(body, history, ENGINE_MAX_HISTORY);
 
     Board board;
     if (!loadPosition(&board, position)) {
@@ -156,7 +211,7 @@ char *engineApplyMove(const char *requestJson) {
     cJSON_AddStringToObject(json, "position", fen);
     cJSON_AddStringToObject(json, "sideToMove",
                             board.turn == WHITE ? "white" : "black");
-    addGameOverFields(json, &board);
+    addGameOverFields(json, &board, history, historyLen);
 
     if (body) cJSON_Delete(body);
     return renderAndDelete(json);
@@ -167,6 +222,8 @@ char *engineAnalyze(const char *requestJson) {
 
     cJSON *body = cJSON_Parse(requestJson);
     const char *position = body ? jsonStringField(body, "position", "") : "";
+    uint64_t history[ENGINE_MAX_HISTORY];
+    int historyLen = loadHistory(body, history, ENGINE_MAX_HISTORY);
 
     int depth = VARIANT.rules.defaultDepth
         ? VARIANT.rules.defaultDepth : ENGINE_DEFAULT_DEPTH;
@@ -193,6 +250,8 @@ char *engineAnalyze(const char *requestJson) {
     memset(&limits, 0, sizeof(limits));
     limits.depth = depth;
     limits.movetimeMs = maxTimeMs;
+    limits.historyHashes = history;
+    limits.historyCount = historyLen;
 
     SearchResult result;
     searchPosition(&board, &limits, &result);
@@ -221,7 +280,7 @@ char *engineAnalyze(const char *requestJson) {
         cJSON_AddNullToObject(json, "bestMove");
     }
 
-    addGameOverFields(json, &board);
+    addGameOverFields(json, &board, history, historyLen);
     cJSON_AddNumberToObject(json, "nodesSearched", (double)result.nodes);
     cJSON_AddNumberToObject(json, "timeMs", (double)result.timeMs);
 

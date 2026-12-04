@@ -15,7 +15,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define RECV_BUF_SIZE 8192
+#define RECV_BUF_SIZE 262144
 /* A stalled/partial client must not hold a connection thread (and its socket) forever. */
 #define CLIENT_IO_TIMEOUT_SECONDS 5
 /* Bound concurrent connection threads so a flood can't exhaust the process. */
