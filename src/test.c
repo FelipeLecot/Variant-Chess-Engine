@@ -529,6 +529,46 @@ static void test_double_chess_castling(void) {
     TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(5, 0)));
 }
 
+static void test_embassy_castling(void) {
+    if (strcmp(VARIANT_ID, "embassy") != 0) return;
+
+    /* Kingside: king e1-h1, rook j1-g1. Queenside: e1-b1, a1-c1. */
+    Board board = boardFromFen(
+        "4k5/10/10/10/10/10/10/R3K4R w KQ - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e1h1", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    Board after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(7, 0), after.kingSquare[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(6, 0)));
+
+    board = boardFromFen("4k5/10/10/10/10/10/10/R3K4R w KQ - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e1b1", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(1, 0), after.kingSquare[WHITE][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(2, 0)));
+
+    /* Black mirrors both wings. */
+    board = boardFromFen("r3k4r/10/10/10/10/10/10/4K5 b kq - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e8h8", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(7, 7), after.kingSquare[BLACK][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(6, 7)));
+
+    board = boardFromFen("r3k4r/10/10/10/10/10/10/4K5 b kq - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&board, "e8b8", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_CASTLE);
+    after = board;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(1, 7), after.kingSquare[BLACK][0]);
+    TEST_ASSERT_EQUAL_INT(PIECE_ROOK, boardPieceType(&after, fileRankSquare(2, 7)));
+}
+
 static void test_musketeer_gating(void) {
     if (strcmp(VARIANT_ID, "musketeer") != 0) return;
 
@@ -813,6 +853,7 @@ int main(void) {
     RUN_TEST(test_double_chess_pawns);
     RUN_TEST(test_double_chess_two_kings);
     RUN_TEST(test_double_chess_castling);
+    RUN_TEST(test_embassy_castling);
     RUN_TEST(test_musketeer_gating);
     RUN_TEST(test_musketeer_gate_loss);
     RUN_TEST(test_musketeer_promotion);

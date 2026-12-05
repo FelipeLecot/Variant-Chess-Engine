@@ -4,6 +4,15 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.6.2] - 2026-12-04
+
+### Fixed
+
+- `embassy`: castling now uses the actual start squares (king e1/e8, rooks
+  a1/j1 and a8/j8) and the documented Capablanca destinations (king h1/b1 and
+  rook g1/c1; Black mirrors). The definition previously named f1/f8 and i1/i8,
+  so castling was never generated from the start position.
+
 ## [0.6.1] - 2026-12-04
 
 ### Added

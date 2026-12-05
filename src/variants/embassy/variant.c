@@ -6,13 +6,16 @@
  * Grand Chess' opening array on a 10x8 board, otherwise Capablanca rules:
  * chancellor (R+N) and archbishop (B+N), pawns may double-step, and castling
  * moves the king three squares toward the rook.
+ *
+ * Start rank RNBQKCABNR: king e1/e8, rooks a1/j1 and a8/j8. Castling sends the
+ * king to h1/b1 (h8/b8) and the rook to g1/c1 (g8/c8).
  */
 
-#define WK  SQV(5, 0)
-#define WKR SQV(8, 0)
+#define WK  SQV(4, 0)
+#define WKR SQV(9, 0)
 #define WQR SQV(0, 0)
-#define BK  SQV(5, 7)
-#define BKR SQV(8, 7)
+#define BK  SQV(4, 7)
+#define BKR SQV(9, 7)
 #define BQR SQV(0, 7)
 
 const VariantDef VARIANT = {
@@ -55,9 +58,9 @@ const VariantDef VARIANT = {
                       { { BKR, BQR }, { SQ_NONE, SQ_NONE } } },
         .rightBit = { { { CASTLE_WK, CASTLE_WQ }, { 0, 0 } },
                       { { CASTLE_BK, CASTLE_BQ }, { 0, 0 } } },
-        .kingTo = { { { SQV(8, 0), SQV(2, 0) }, { SQ_NONE, SQ_NONE } },
-                    { { SQV(8, 7), SQV(2, 7) }, { SQ_NONE, SQ_NONE } } },
-        .rookTo = { { { SQV(7, 0), SQV(3, 0) }, { SQ_NONE, SQ_NONE } },
-                    { { SQV(7, 7), SQV(3, 7) }, { SQ_NONE, SQ_NONE } } }
+        .kingTo = { { { SQV(7, 0), SQV(1, 0) }, { SQ_NONE, SQ_NONE } },
+                    { { SQV(7, 7), SQV(1, 7) }, { SQ_NONE, SQ_NONE } } },
+        .rookTo = { { { SQV(6, 0), SQV(2, 0) }, { SQ_NONE, SQ_NONE } },
+                    { { SQV(6, 7), SQV(2, 7) }, { SQ_NONE, SQ_NONE } } }
     }
 };

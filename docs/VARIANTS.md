@@ -320,3 +320,5 @@ letters, so it is the "ALL engine" path for custom boards.
 - `CASTLE_STYLE_CHESS960`: the king ends on the g-file or c-file; the rook ends
   on the f-file or d-file. The origins come from `Board.castlingKingHome` and
   `Board.castlingRookHome`.
+- Embassy uses explicit destinations: king e1 to h1/b1, rook j1/a1 to g1/c1
+  (Black mirrors on rank 8). The king and rooks start on e1/e8 and a1/j1, a8/j8.
