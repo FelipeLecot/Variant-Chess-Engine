@@ -321,9 +321,15 @@ static int kingShieldScore(const Board *board, int color) {
  * army's home line: in standard chess the pieces start one rank behind it, and
  * in Grand and Shako the army stands on rank 2 with the pawns on rank 3. */
 static int undevelopedScore(const Board *board, int color) {
+    /* The pawn line that defines the army's home rank. Berolina pawns replace
+     * pawns entirely, so VARIANT.pawns is unset in that build. */
     const PawnRules *rules = &VARIANT.pawns;
+    if (!piecePresent(PIECE_PAWN)) {
+        if (piecePresent(PIECE_BEROLINA)) rules = &VARIANT.berolinaPawns;
+        else if (piecePresent(PIECE_SERGEANT)) rules = &VARIANT.sergeantPawns;
+    }
     int pawnRank = rules->startRank[color];
-    if (pawnRank < 0) pawnRank = color == WHITE ? 1 : BOARD_RANKS - 2;
+    if (pawnRank < 0) return 0;
     int pawnRel = color == WHITE ? pawnRank : BOARD_RANKS - 1 - pawnRank;
     int home = pawnRel > 0 ? pawnRel - 1 : 0;
 

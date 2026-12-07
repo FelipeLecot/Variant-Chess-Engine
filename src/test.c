@@ -8,6 +8,7 @@
 #include "board.h"
 #include "config.h"
 #include "engine.h"
+#include "evaluation.h"
 #include "engine_ops.h"
 #include "fen.h"
 #include "geometry.h"
@@ -77,6 +78,18 @@ static void test_start_fen_round_trip(void) {
         boardToFen(&second, again, sizeof(again));
         TEST_ASSERT_EQUAL_STRING(fen, again);
     }
+}
+
+/* A fixed start that is not asymmetric by design must evaluate to 0: it is its
+ * own 180-degree rotation. This catches a piece misplaced in the start FEN (the
+ * Shako bishop/knight swap) and a term that reads a rule table the build does not
+ * use (Berolina's missing pawn rules). */
+static void test_start_position_is_symmetric(void) {
+#if !defined(VARIANT_HORDE) && !defined(VARIANT_MAHARAJAH) \
+    && !defined(VARIANT_CHESS960) && !defined(VARIANT_REALLYBADCHESS)
+    Board board = boardStart();
+    TEST_ASSERT_EQUAL_INT(0, evaluateWhite(&board));
+#endif
 }
 
 static void test_start_position_pieces(void) {
@@ -974,6 +987,7 @@ int main(void) {
     RUN_TEST(test_bitboard_basics);
     RUN_TEST(test_start_fen_round_trip);
     RUN_TEST(test_start_position_pieces);
+    RUN_TEST(test_start_position_is_symmetric);
     RUN_TEST(test_start_legal_move_count);
     RUN_TEST(test_incremental_hash_matches_recompute);
     RUN_TEST(test_hash_tracks_every_rule_field);
