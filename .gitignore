@@ -66,3 +66,7 @@ ehthumbs.db
 board_test.o
 # Texel position dumps (large; regenerate with tools/piecevalues.py)
 docs/data/positions-*.txt*
+
+# Python bytecode
+__pycache__/
+*.pyc
