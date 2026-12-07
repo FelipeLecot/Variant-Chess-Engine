@@ -4,6 +4,21 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.7.2] - 2026-12-07
+
+### Fixed
+
+- `berolina`: the development term read `VARIANT.pawns`, which is unset when a
+  build has no ordinary pawns, so Black's whole army counted as undeveloped and
+  the start position evaluated +24 for White. The term now uses the pawn rules
+  the build actually has.
+
+### Added
+
+- A start-position symmetry test: every fixed start that is symmetric by design
+  must evaluate to 0. It would have caught both the Shako FEN typo and the
+  Berolina term.
+
 ## [0.7.1] - 2026-12-07
 
 ### Fixed
