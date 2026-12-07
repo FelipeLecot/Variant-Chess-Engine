@@ -4,6 +4,15 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.7.1] - 2026-12-07
+
+### Fixed
+
+- `shako`: the start position had Black's kingside bishop and knight swapped
+  (rank 9 was `ernbqknbre` instead of `ernbqkbnre`), so Black's army was not the
+  mirror of White's and the initial evaluation favoured White by 2 cp. Perft
+  from the start position is now 58 / 3,364 / 185,938 / 10,273,158.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -16,6 +25,9 @@ versioning.
 - Piece-square tables generated from each piece's expected mobility on the
   board, so every piece (and every directional piece per colour) gets a table
   with no new code. Pawns score cubed progress to promotion.
+- Structure terms on top of the piece tables: doubled and isolated pawns, a king
+  pawn shield, and a penalty for minor pieces still behind the pawn rank, so an
+  opening pawn push is not always the best move. Cheskers skips the pawn terms.
 - `setoption name Value_<letter> value <cp>` replaces a piece value for
   tuning.
 - Search tracing (`-DSEARCH_TRACE`) and a tree dump, used to compare the tree

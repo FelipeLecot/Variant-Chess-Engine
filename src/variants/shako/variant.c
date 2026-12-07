@@ -66,7 +66,7 @@ static const RayGroupDef RAY_GROUPS[1] = {
 const VariantDef VARIANT = {
     .name = "shako",
     .description = "Shako 10x10 with cannons and elephants",
-    .startFen = "c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1",
+    .startFen = "c8c/ernbqkbnre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1",
 
     .pieces = {
         [PIECE_PAWN] = {

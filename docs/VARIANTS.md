@@ -74,7 +74,7 @@ Shako by Jean-Louis Cazaux (1997). The setup keeps the orthodox army together an
 two cannons and two elephants per side.
 
 ```
-c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
+c8c/ernbqkbnre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
 ```
 
 ```

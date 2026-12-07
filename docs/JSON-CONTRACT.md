@@ -18,7 +18,7 @@ Examples:
 
 ```
 rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1
-c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
+c8c/ernbqkbnre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1
 rnbqkalz/pppppppp/fhgimjwx/2doce2/2DOCE2/FHGIMJWX/PPPPPPPP/RNBQKALZ w - - 0 1
 ```
 

@@ -74,7 +74,7 @@ Convenience commands outside UCI:
 ```sh
 ./bin/engine-six --version
 ./bin/engine-six perft 4
-./bin/engine-shako perft 3 "c8c/ernbqknbre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1"
+./bin/engine-shako perft 3 "c8c/ernbqkbnre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1"
 ./bin/engine-horde perft 2
 ./bin/engine-all divide 2
 ./bin/engine-all bench
@@ -174,7 +174,7 @@ python3 tools/piecevalues.py mobility
 | Variant | d1 | d2 | d3 | d4 |
 | --- | ---: | ---: | ---: | ---: |
 | `six` | 10 | 100 | 1,212 | 14,332 |
-| `shako` | 58 | 3,422 | 189,146 | - |
+| `shako` | 58 | 3,364 | 185,938 | 10,273,158 |
 | `horde` | 8 | 128 | - | - |
 | `doublechess` | 72 | 5,184 | 389,450 | - |
 | `musketeer` | 20 | 400 | 8,862 | - |

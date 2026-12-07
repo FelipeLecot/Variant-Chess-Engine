@@ -412,8 +412,8 @@ static void test_perft_start(void) {
         TEST_ASSERT_EQUAL_UINT64(1212, perft(&board, 3));
         TEST_ASSERT_EQUAL_UINT64(14332, perft(&board, 4));
     } else if (strcmp(VARIANT_ID, "shako") == 0) {
-        TEST_ASSERT_EQUAL_UINT64(3422, perft(&board, 2));
-        TEST_ASSERT_EQUAL_UINT64(189146, perft(&board, 3));
+        TEST_ASSERT_EQUAL_UINT64(3364, perft(&board, 2));
+        TEST_ASSERT_EQUAL_UINT64(185938, perft(&board, 3));
     }
 }
 
