@@ -608,6 +608,40 @@ static void test_double_chess_pawns(void) {
     TEST_ASSERT_EQUAL_INT(SQUARE_EMPTY, captured.squares[fileRankSquare(4, 5)]);
 }
 
+static void test_wildebeest_free_advance(void) {
+    if (strcmp(VARIANT_ID, "wildebeest") != 0) return;
+
+    /* Each side counts its own half from its side of the board: White stops
+     * on rank 5, Black stops on rank 6. */
+    Board black = boardFromFen(
+        "5k5/p10/11/11/11/11/11/11/11/5K5 b - - 0 1");
+    Move move;
+    TEST_ASSERT_TRUE(parseUciMove(&black, "a9a6", &move));
+    TEST_ASSERT_TRUE(move.flags & MOVE_DOUBLE_PUSH);
+    TEST_ASSERT_FALSE(parseUciMove(&black, "a9a5", &move));
+    TEST_ASSERT_TRUE(parseUciMove(&black, "a9a8", &move));
+
+    Board white = boardFromFen(
+        "5k5/11/11/11/11/11/11/11/P10/5K5 w - - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&white, "a2a5", &move));
+    TEST_ASSERT_FALSE(parseUciMove(&white, "a2a6", &move));
+
+    /* An occupied square ends the advance, and every crossed square can be
+     * captured en passant. */
+    Board blocked = boardFromFen(
+        "5k5/p10/11/P10/11/11/11/11/11/5K5 b - - 0 1");
+    TEST_ASSERT_TRUE(parseUciMove(&blocked, "a9a8", &move));
+    TEST_ASSERT_FALSE(parseUciMove(&blocked, "a9a7", &move));
+
+    TEST_ASSERT_TRUE(parseUciMove(&white, "a2a5", &move));
+    Board after = white;
+    makeMove(&after, &move);
+    TEST_ASSERT_EQUAL_INT(2, bbPopcount(after.epTargets));
+    TEST_ASSERT_TRUE(bbTest(after.epTargets, fileRankSquare(0, 2))); /* a3 */
+    TEST_ASSERT_TRUE(bbTest(after.epTargets, fileRankSquare(0, 3))); /* a4 */
+    TEST_ASSERT_EQUAL_INT(fileRankSquare(0, 4), after.epVictimSquare); /* a5 */
+}
+
 static void test_double_chess_two_kings(void) {
     if (strcmp(VARIANT_ID, "doublechess") != 0) return;
 
@@ -962,6 +996,7 @@ int main(void) {
     RUN_TEST(test_standard_en_passant);
     RUN_TEST(test_berolina_en_passant);
     RUN_TEST(test_double_chess_pawns);
+    RUN_TEST(test_wildebeest_free_advance);
     RUN_TEST(test_double_chess_two_kings);
     RUN_TEST(test_double_chess_castling);
     RUN_TEST(test_embassy_castling);

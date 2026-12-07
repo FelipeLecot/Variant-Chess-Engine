@@ -4,6 +4,15 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.7.2] - 2026-12-07
+
+### Fixed
+
+- `wildebeest`: Black pawns could not use the free advance. The own-half limit
+  was compared as an upper bound for both colours, so Black's first extra step
+  already looked out of bounds. Black now advances up to three squares like
+  White, and both sides have 45 moves from the start position.
+
 ## [0.7.1] - 2026-12-07
 
 ### Fixed

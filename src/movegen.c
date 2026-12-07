@@ -129,13 +129,18 @@ static int generatePawn(const Board *board, int from, int color, int pieceType,
             }
         }
         /* Wildebeest: any distance, but the destination must stay in the
-         * mover's own half. */
+         * mover's own half. freeAdvanceMaxRank is the last rank the pawn may
+         * reach in its push direction, so White counts up to it and Black
+         * counts down to it. */
         if (!capturesOnly && rules->freeAdvance && !(rules->noDoubleStepMask & (1u << us))) {
+            int forward = VARIANT.directions.deltas[pushDir][1];
             int previous = one;
             for (int step = 2; step < BOARD_RANKS; step++) {
                 int to = stepDirection(previous, pushDir);
                 if (to == SQ_NONE || board->squares[to] != SQUARE_EMPTY) break;
-                if (squareRank(to) > rules->freeAdvanceMaxRank[us]) break;
+                int rank = squareRank(to);
+                if (forward > 0 ? rank > rules->freeAdvanceMaxRank[us]
+                                : rank < rules->freeAdvanceMaxRank[us]) break;
                 if (VARIANT.rules.duck && to == board->duckSquare) break;
                 count = addMove(moves, count, max, from, to, pieceType,
                                 PIECE_NONE, PIECE_NONE, MOVE_DOUBLE_PUSH);

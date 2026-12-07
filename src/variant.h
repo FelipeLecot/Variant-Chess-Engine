@@ -88,7 +88,9 @@ typedef struct {
     int8_t promotionTypes[8];
     int promotionTypeCount;
     /* Wildebeest: a pawn may advance any distance while the destination
-     * stays in its own half. */
+     * stays in its own half. freeAdvanceMaxRank is the last rank the pawn may
+     * reach in its push direction: the top of White's half, the bottom of
+     * Black's half. */
     bool freeAdvance;
     int8_t freeAdvanceMaxRank[2];
     /* Grand Chess: promotion is optional on an earlier rank. */
