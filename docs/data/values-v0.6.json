@@ -1,0 +1,676 @@
+{
+ "all": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.875,
+   "moves": 0.845
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.25,
+   "moves": 4.541
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 8.75,
+   "moves": 5.318
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 14.0,
+   "moves": 7.36
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 22.75,
+   "moves": 12.678
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.562,
+   "moves": 5.677
+  },
+  "cannon": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 14.0,
+   "moves": 6.73
+  },
+  "elephant": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 5.312,
+   "moves": 4.595
+  },
+  "berolina": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 1.531,
+   "moves": 1.236
+  },
+  "falcon": {
+   "letter": null,
+   "value": 400,
+   "movesEmpty": 7.875,
+   "moves": 4.499
+  },
+  "hunter": {
+   "letter": null,
+   "value": 400,
+   "movesEmpty": 7.875,
+   "moves": 4.499
+  },
+  "chancellor": {
+   "letter": null,
+   "value": 850,
+   "movesEmpty": 19.25,
+   "moves": 11.902
+  },
+  "archbishop": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 14.0,
+   "moves": 9.859
+  },
+  "amazon": {
+   "letter": null,
+   "value": 1100,
+   "movesEmpty": 28.0,
+   "moves": 17.219
+  },
+  "grasshopper": {
+   "letter": null,
+   "value": 350,
+   "movesEmpty": 0.0,
+   "moves": 2.59
+  },
+  "nightrider": {
+   "letter": null,
+   "value": 450,
+   "movesEmpty": 9.5,
+   "moves": 7.012
+  },
+  "camel": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 4.375,
+   "moves": 3.784
+  },
+  "zebra": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 3.75,
+   "moves": 3.244
+  },
+  "wazir": {
+   "letter": null,
+   "value": 150,
+   "movesEmpty": 3.5,
+   "moves": 3.027
+  },
+  "ferz": {
+   "letter": null,
+   "value": 150,
+   "movesEmpty": 3.062,
+   "moves": 2.649
+  },
+  "commoner": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 6.562,
+   "moves": 5.677
+  },
+  "leopard": {
+   "letter": null,
+   "value": 550,
+   "movesEmpty": 10.562,
+   "moves": 8.611
+  },
+  "unicorn": {
+   "letter": null,
+   "value": 600,
+   "movesEmpty": 9.625,
+   "moves": 8.326
+  },
+  "hawk": {
+   "letter": null,
+   "value": 550,
+   "movesEmpty": 9.312,
+   "moves": 8.055
+  },
+  "fortress": {
+   "letter": null,
+   "value": 700,
+   "movesEmpty": 12.5,
+   "moves": 9.656
+  },
+  "spider": {
+   "letter": null,
+   "value": 650,
+   "movesEmpty": 13.562,
+   "moves": 11.206
+  },
+  "bear": {
+   "letter": null,
+   "value": 450,
+   "movesEmpty": 5.25,
+   "moves": 4.541
+  },
+  "wildebeest": {
+   "letter": null,
+   "value": 600,
+   "movesEmpty": 5.25,
+   "moves": 4.541
+  },
+  "sergeant": {
+   "letter": null,
+   "value": 120,
+   "movesEmpty": 0.875,
+   "moves": 0.845
+  },
+  "nuclea": {
+   "letter": null,
+   "value": 400,
+   "movesEmpty": 6.562,
+   "moves": 5.677
+  },
+  "maharajah": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.562,
+   "moves": 5.677
+  }
+ },
+ "musketeer": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.875,
+   "moves": 0.845
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.25,
+   "moves": 4.541
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 8.75,
+   "moves": 5.318
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 14.0,
+   "moves": 7.36
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 22.75,
+   "moves": 12.678
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.562,
+   "moves": 5.677
+  },
+  "cannon": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 12.188,
+   "moves": 10.542
+  },
+  "elephant": {
+   "letter": null,
+   "value": 600,
+   "movesEmpty": 11.812,
+   "moves": 10.218
+  },
+  "chancellor": {
+   "letter": null,
+   "value": 850,
+   "movesEmpty": 19.25,
+   "moves": 11.902
+  },
+  "archbishop": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 14.0,
+   "moves": 9.859
+  },
+  "amazon": {
+   "letter": null,
+   "value": 1100,
+   "movesEmpty": 28.0,
+   "moves": 17.219
+  },
+  "leopard": {
+   "letter": null,
+   "value": 550,
+   "movesEmpty": 10.562,
+   "moves": 8.611
+  },
+  "unicorn": {
+   "letter": null,
+   "value": 600,
+   "movesEmpty": 9.625,
+   "moves": 8.326
+  },
+  "hawk": {
+   "letter": null,
+   "value": 550,
+   "movesEmpty": 9.312,
+   "moves": 8.055
+  },
+  "fortress": {
+   "letter": null,
+   "value": 700,
+   "movesEmpty": 12.5,
+   "moves": 9.656
+  },
+  "spider": {
+   "letter": null,
+   "value": 650,
+   "movesEmpty": 13.562,
+   "moves": 11.206
+  }
+ },
+ "six": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.833,
+   "moves": 0.796
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 4.444,
+   "moves": 3.844
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 10.0,
+   "moves": 6.102
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 16.111,
+   "moves": 10.265
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.111,
+   "moves": 5.286
+  }
+ },
+ "modern": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.889,
+   "moves": 0.862
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.531,
+   "moves": 4.784
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 10.074,
+   "moves": 5.801
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 16.0,
+   "moves": 7.852
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 26.074,
+   "moves": 13.653
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.716,
+   "moves": 5.809
+  },
+  "prime minister": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 15.605,
+   "moves": 10.585
+  }
+ },
+ "embassy": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.875,
+   "moves": 0.851
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.5,
+   "moves": 4.757
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 9.8,
+   "moves": 5.726
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 16.0,
+   "moves": 7.817
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 25.8,
+   "moves": 13.543
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.7,
+   "moves": 5.796
+  },
+  "chancellor": {
+   "letter": null,
+   "value": 850,
+   "movesEmpty": 21.5,
+   "moves": 12.574
+  },
+  "archbishop": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 15.3,
+   "moves": 10.484
+  }
+ },
+ "shako": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.9,
+   "moves": 0.876
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.76,
+   "moves": 4.982
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 11.4,
+   "moves": 6.233
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 18.0,
+   "moves": 8.273
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 29.4,
+   "moves": 14.505
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.84,
+   "moves": 5.917
+  },
+  "cannon": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 18.0,
+   "moves": 7.681
+  },
+  "elephant": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 5.8,
+   "moves": 5.017
+  }
+ },
+ "grand": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.9,
+   "moves": 0.876
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.76,
+   "moves": 4.982
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 11.4,
+   "moves": 6.233
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 18.0,
+   "moves": 8.273
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 29.4,
+   "moves": 14.505
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.84,
+   "moves": 5.917
+  },
+  "marshal": {
+   "letter": null,
+   "value": 850,
+   "movesEmpty": 23.76,
+   "moves": 13.255
+  },
+  "cardinal": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 17.16,
+   "moves": 11.215
+  }
+ },
+ "bear": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.9,
+   "moves": 0.876
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.76,
+   "moves": 4.982
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 11.4,
+   "moves": 6.233
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 18.0,
+   "moves": 8.273
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 29.4,
+   "moves": 14.505
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.84,
+   "moves": 5.917
+  },
+  "bear": {
+   "letter": null,
+   "value": 450,
+   "movesEmpty": 11.52,
+   "moves": 9.965
+  }
+ },
+ "wildebeest": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.9,
+   "moves": 0.878
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.855,
+   "moves": 5.064
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 12.0,
+   "moves": 6.418
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 19.0,
+   "moves": 8.454
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 31.0,
+   "moves": 14.872
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.891,
+   "moves": 5.961
+  },
+  "camel": {
+   "letter": null,
+   "value": 300,
+   "movesEmpty": 5.164,
+   "moves": 4.467
+  },
+  "wildebeest": {
+   "letter": null,
+   "value": 600,
+   "movesEmpty": 11.018,
+   "moves": 9.531
+  }
+ },
+ "wolf": {
+  "pawn": {
+   "letter": null,
+   "value": 100,
+   "movesEmpty": 0.9,
+   "moves": 0.87
+  },
+  "knight": {
+   "letter": null,
+   "value": 320,
+   "movesEmpty": 5.5,
+   "moves": 4.757
+  },
+  "bishop": {
+   "letter": null,
+   "value": 330,
+   "movesEmpty": 9.8,
+   "moves": 5.726
+  },
+  "rook": {
+   "letter": null,
+   "value": 500,
+   "movesEmpty": 16.0,
+   "moves": 7.817
+  },
+  "queen": {
+   "letter": null,
+   "value": 900,
+   "movesEmpty": 25.8,
+   "moves": 13.543
+  },
+  "king": {
+   "letter": null,
+   "value": 20000,
+   "movesEmpty": 6.7,
+   "moves": 5.796
+  },
+  "elephant": {
+   "letter": null,
+   "value": 1100,
+   "movesEmpty": 36.8,
+   "moves": 21.365
+  },
+  "wolf": {
+   "letter": null,
+   "value": 850,
+   "movesEmpty": 21.5,
+   "moves": 12.574
+  },
+  "fox": {
+   "letter": null,
+   "value": 800,
+   "movesEmpty": 15.3,
+   "moves": 10.484
+  },
+  "nightrider": {
+   "letter": null,
+   "value": 450,
+   "movesEmpty": 11.0,
+   "moves": 7.823
+  },
+  "sergeant": {
+   "letter": null,
+   "value": 120,
+   "movesEmpty": 0.9,
+   "moves": 0.87
+  }
+ }
+}

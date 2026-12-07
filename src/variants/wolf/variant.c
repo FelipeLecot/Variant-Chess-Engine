@@ -20,10 +20,10 @@ const VariantDef VARIANT = {
         [PIECE_ROOK] = FB_RIDE("rook", 'R', 500, 0x000F),
         [PIECE_QUEEN] = FB_RIDE("queen", 'Q', 900, 0x00FF),
         [PIECE_KING] = FB_KING('K'),
-        [PIECE_CHANCELLOR] = FB_RIDE_LEAP("wolf", 'W', 850, 0x000F, FB_LEAP_KNIGHT),
-        [PIECE_ARCHBISHOP] = FB_RIDE_LEAP("fox", 'F', 800, 0x00F0, FB_LEAP_KNIGHT),
+        [PIECE_CHANCELLOR] = FB_RIDE_LEAP("wolf", 'W', 840, 0x000F, FB_LEAP_KNIGHT),
+        [PIECE_ARCHBISHOP] = FB_RIDE_LEAP("fox", 'F', 835, 0x00F0, FB_LEAP_KNIGHT),
         [PIECE_NIGHTRIDER] = {
-            .name = "nightrider", .present = true, .letter = 'I', .value = 450,
+            .name = "nightrider", .present = true, .letter = 'I', .value = 610,
             .movement = MOVEMENT_NIGHTRIDER, .leapGroup = FB_LEAP_KNIGHT
         },
         [PIECE_SERGEANT] = {
@@ -31,7 +31,7 @@ const VariantDef VARIANT = {
             .movement = MOVEMENT_SERGEANT_PAWN
         },
         [PIECE_ELEPHANT] = {
-            .name = "elephant", .present = true, .letter = 'E', .value = 1100,
+            .name = "elephant", .present = true, .letter = 'E', .value = 1595,
             .movement = MOVEMENT_RIDER, .rayMask = 0x00FF,
             .extraMoveCount = 1,
             .extraMoves = { { .movement = MOVEMENT_NIGHTRIDER,

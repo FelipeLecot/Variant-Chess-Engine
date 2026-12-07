@@ -24,6 +24,10 @@ void boardRemovePiece(Board *board, int sq);
 /* Builds the reverse attack tables. Call after initGeometry(). */
 void initAttackTables(void);
 
+/* Attacks of one piece of `type` and `color` on `sq` (all PieceSpec
+ * components; pawns give their capture squares). */
+Bitboard pieceAttacks(int type, int color, int sq, Bitboard occupancy);
+
 /* Attack mask of one side: every square that side could move to or capture. */
 Bitboard attacksBy(const Board *board, int color);
 bool isSquareAttacked(const Board *board, int sq, int color);

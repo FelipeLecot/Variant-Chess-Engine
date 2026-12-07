@@ -105,7 +105,26 @@ If a variant needs a second ray group, add it and reference it with
 
 `letter` is the FEN letter, uppercase. Black is encoded as lowercase automatically.
 
-Values are centipawns. They feed evaluation only; move generation does not use them.
+Values are centipawns. They feed evaluation and move ordering (MVV-LVA) only; move
+generation does not read them.
+
+A new piece needs a value before it can be played well. There is no default that
+fits a fairy piece, so measure it:
+
+1. `tools/pieceval.c` prints the mobility model: mean moves on an empty board,
+   expected moves at 35% occupancy, and the generated piece-square table. A piece
+   whose mobility is close to a knight's starts near 320.
+2. `tools/piecevalues.py` measures it by self-play. Add one experiment: a start
+   position with the piece on a square of a piece of known value, plus the
+   calibration runs (`pawn +1`, `pawn +2`). The result is a value in pawns,
+   converted with that build's Elo-per-pawn slope. Compare a weak piece against a
+   pawn, not against a knight: the Elo-to-pawn conversion is only linear for small
+   imbalances.
+3. `tools/texelfeat.c` + `tools/texelfit.c` fit the values of all pieces to the
+   results of those games as a cross-check.
+
+The piece-square table needs no work: it is generated from the mobility model, and
+a directional piece gets a table per colour automatically.
 
 ## 7. Pawn rules
 

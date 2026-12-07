@@ -94,11 +94,11 @@ const VariantDef VARIANT = {
             .movement = MOVEMENT_KING, .leapGroup = 1
         },
         [PIECE_CANNON] = {
-            .name = "cannon", .present = true, .letter = 'C', .value = 500,
+            .name = "cannon", .present = true, .letter = 'C', .value = 465,
             .movement = MOVEMENT_CANNON, .rayMask = 0x000F
         },
         [PIECE_ELEPHANT] = {
-            .name = "elephant", .present = true, .letter = 'E', .value = 300,
+            .name = "elephant", .present = true, .letter = 'E', .value = 350,
             .movement = MOVEMENT_LEAPER, .leapGroup = 2
         }
     },

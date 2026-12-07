@@ -21,8 +21,8 @@ const VariantDef VARIANT = {
         [PIECE_ROOK] = FB_RIDE("rook", 'R', 500, 0x000F),
         [PIECE_QUEEN] = FB_RIDE("queen", 'Q', 900, 0x00FF),
         [PIECE_KING] = FB_KING('K'),
-        [PIECE_CHANCELLOR] = FB_RIDE_LEAP("marshal", 'M', 850, 0x000F, FB_LEAP_KNIGHT),
-        [PIECE_ARCHBISHOP] = FB_RIDE_LEAP("cardinal", 'C', 800, 0x00F0, FB_LEAP_KNIGHT)
+        [PIECE_CHANCELLOR] = FB_RIDE_LEAP("marshal", 'M', 775, 0x000F, FB_LEAP_KNIGHT),
+        [PIECE_ARCHBISHOP] = FB_RIDE_LEAP("cardinal", 'C', 825, 0x00F0, FB_LEAP_KNIGHT)
     },
 
     .directions = { 8, FB_DIRECTIONS },

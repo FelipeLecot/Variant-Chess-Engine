@@ -73,11 +73,11 @@ const VariantDef VARIANT = {
             .movement = MOVEMENT_RIDER, .rayMask = 0x00F0
         },
         [PIECE_ROOK] = {
-            .name = "rook", .present = true, .letter = 'R', .value = 500,
+            .name = "rook", .present = true, .letter = 'R', .value = 405,
             .movement = MOVEMENT_RIDER, .rayMask = 0x000F
         },
         [PIECE_QUEEN] = {
-            .name = "queen", .present = true, .letter = 'Q', .value = 900,
+            .name = "queen", .present = true, .letter = 'Q', .value = 760,
             .movement = MOVEMENT_RIDER, .rayMask = 0x00FF
         },
         [PIECE_KING] = {

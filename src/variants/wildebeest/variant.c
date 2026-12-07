@@ -20,8 +20,8 @@ const VariantDef VARIANT = {
         [PIECE_ROOK] = FB_RIDE("rook", 'R', 500, 0x000F),
         [PIECE_QUEEN] = FB_RIDE("queen", 'Q', 900, 0x00FF),
         [PIECE_KING] = FB_KING('K'),
-        [PIECE_CAMEL] = FB_LEAP("camel", 'M', 300, FB_LEAP_CAMEL),
-        [PIECE_WILDEBEEST] = FB_LEAP("wildebeest", 'W', 600, FB_LEAP_WILDEBEEST)
+        [PIECE_CAMEL] = FB_LEAP("camel", 'M', 360, FB_LEAP_CAMEL),
+        [PIECE_WILDEBEEST] = FB_LEAP("wildebeest", 'W', 695, FB_LEAP_WILDEBEEST)
     },
 
     .directions = { 8, FB_DIRECTIONS },

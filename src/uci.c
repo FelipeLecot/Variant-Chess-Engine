@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -136,6 +137,17 @@ static void cmdSetOption(char *args) {
     if (nameEnd) *nameEnd = '\0';
 
     value += 6;
+    /* Value_<letter>: the centipawn value of the piece with that FEN letter. */
+    if (strncasecmp(name, "Value_", 6) == 0 && name[6]) {
+        char letter = (char)toupper((unsigned char)name[6]);
+        for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+            if (pieceSpec(type)->present && pieceSpec(type)->letter == letter) {
+                setPieceValue(type, atoi(value));
+                break;
+            }
+        }
+        return;
+    }
     if (strncasecmp(name, "Hash", 4) == 0) {
         int mb = atoi(value);
         if (mb < 1) mb = 1;

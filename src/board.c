@@ -287,7 +287,7 @@ static Bitboard absorbedAttacks(const Board *board, int type, int color, int sq,
 }
 
 /* Attacks of a piece of `type` on `sq`, from its PieceSpec components. */
-static Bitboard specAttacks(int type, int color, int sq, Bitboard occupancy) {
+Bitboard pieceAttacks(int type, int color, int sq, Bitboard occupancy) {
     const PieceSpec *spec = pieceSpec(type);
     PieceMoveSpec primary = {
         .movement = spec->movement,
@@ -329,7 +329,7 @@ static bool componentIgnoresBlockers(uint8_t movement) {
  * grasshopper needs a hurdle, so its superset is the full line instead. */
 static Bitboard specReach(int type, int color, int sq) {
     const PieceSpec *spec = pieceSpec(type);
-    Bitboard reach = specAttacks(type, color, sq, bbEmptyValue());
+    Bitboard reach = pieceAttacks(type, color, sq, bbEmptyValue());
     if (spec->movement == MOVEMENT_GRASSHOPPER)
         reach = bbOr(reach, riderAttacks(spec->rayGroup, sq, spec->rayMask, bbEmptyValue()));
     for (int i = 0; i < spec->extraMoveCount; i++) {
@@ -379,7 +379,7 @@ Bitboard attacksBy(const Board *board, int color) {
             bbClearBit(&pieces, sq);
             attack = bbOr(attack, VARIANT.rules.absorption
                 ? absorbedAttacks(board, type, color, sq, board->all)
-                : specAttacks(type, color, sq, board->all));
+                : pieceAttacks(type, color, sq, board->all));
         }
     }
 
@@ -412,7 +412,7 @@ bool isSquareAttacked(const Board *board, int sq, int color) {
         while (!bbIsEmpty(candidates)) {
             int from = bbLsb(candidates);
             bbClearBit(&candidates, from);
-            if (bbTest(specAttacks(type, color, from, board->all), sq)) return true;
+            if (bbTest(pieceAttacks(type, color, from, board->all), sq)) return true;
         }
     }
     return false;

@@ -198,16 +198,16 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
     .movement = MOVEMENT_KING, .leapGroup = C8_LEAP_KING \
 }
 #define C8_PIECE_CANNON { \
-    .name = "cannon", .present = true, .letter = 'C', .value = 500, \
+    .name = "cannon", .present = true, .letter = 'C', .value = 435, \
     .movement = MOVEMENT_CANNON, .rayGroup = 0, .rayMask = 0x000F \
 }
 #define C8_PIECE_ELEPHANT { \
-    .name = "elephant", .present = true, .letter = 'E', .value = 300, \
+    .name = "elephant", .present = true, .letter = 'E', .value = 340, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ELEPHANT \
 }
 /* Musketeer Chess pieces. */
 #define C8_PIECE_MUSKETEER_CANNON { \
-    .name = "cannon", .present = true, .letter = 'C', .value = 500, \
+    .name = "cannon", .present = true, .letter = 'C', .value = 810, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KING, \
     .extraMoveCount = 2, \
     .extraMoves = { \
@@ -216,29 +216,29 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
     } \
 }
 #define C8_PIECE_MUSKETEER_ELEPHANT { \
-    .name = "elephant", .present = true, .letter = 'E', .value = 600, \
+    .name = "elephant", .present = true, .letter = 'E', .value = 785, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KING, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ELEPHANT2 } } \
 }
 #define C8_PIECE_LEOPARD { \
-    .name = "leopard", .present = true, .letter = 'S', .value = 550, \
+    .name = "leopard", .present = true, .letter = 'S', .value = 735, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 2, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT } } \
 }
 #define C8_PIECE_UNICORN { \
-    .name = "unicorn", .present = true, .letter = 'U', .value = 600, \
+    .name = "unicorn", .present = true, .letter = 'U', .value = 695, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_EXTENDED_KNIGHT } } \
 }
 #define C8_PIECE_HAWK { \
-    .name = "hawk", .present = true, .letter = 'V', .value = 550, \
+    .name = "hawk", .present = true, .letter = 'V', .value = 645, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_TWO_THREE \
 }
 #define C8_PIECE_FORTRESS { \
-    .name = "fortress", .present = true, .letter = 'Y', .value = 700, \
+    .name = "fortress", .present = true, .letter = 'Y', .value = 820, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 3, \
     .extraMoveCount = 2, \
     .extraMoves = { \
@@ -247,7 +247,7 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
     } \
 }
 #define C8_PIECE_SPIDER { \
-    .name = "spider", .present = true, .letter = 'T', .value = 650, \
+    .name = "spider", .present = true, .letter = 'T', .value = 945, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, .maxRange = 2, \
     .extraMoveCount = 2, \
     .extraMoves = { \
@@ -260,59 +260,59 @@ static const RayGroupDef C8_RAY_GROUPS[1] = {
     .movement = MOVEMENT_BEROLINA_PAWN \
 }
 #define C8_PIECE_FALCON { \
-    .name = "falcon", .present = true, .letter = 'F', .value = 400, \
+    .name = "falcon", .present = true, .letter = 'F', .value = 365, \
     .movement = MOVEMENT_DIRECTIONAL_RIDER, .rayGroup = 0, \
     .forwardMask = { 0x0030, 0x00C0 }, .backwardMask = { 0x0002, 0x0001 } \
 }
 #define C8_PIECE_HUNTER { \
-    .name = "hunter", .present = true, .letter = 'H', .value = 400, \
+    .name = "hunter", .present = true, .letter = 'H', .value = 290, \
     .movement = MOVEMENT_DIRECTIONAL_RIDER, .rayGroup = 0, \
     .forwardMask = { 0x0001, 0x0002 }, .backwardMask = { 0x00C0, 0x0030 } \
 }
 #define C8_PIECE_CHANCELLOR { \
-    .name = "chancellor", .present = true, .letter = 'L', .value = 850, \
+    .name = "chancellor", .present = true, .letter = 'L', .value = 855, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x000F, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT } } \
 }
 #define C8_PIECE_ARCHBISHOP { \
-    .name = "archbishop", .present = true, .letter = 'A', .value = 800, \
+    .name = "archbishop", .present = true, .letter = 'A', .value = 835, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00F0, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT } } \
 }
 #define C8_PIECE_AMAZON { \
-    .name = "amazon", .present = true, .letter = 'Z', .value = 1100, \
+    .name = "amazon", .present = true, .letter = 'Z', .value = 1210, \
     .movement = MOVEMENT_RIDER, .rayGroup = 0, .rayMask = 0x00FF, \
     .extraMoveCount = 1, \
     .extraMoves = { { .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KNIGHT } } \
 }
 #define C8_PIECE_GRASSHOPPER { \
-    .name = "grasshopper", .present = true, .letter = 'G', .value = 350, \
+    .name = "grasshopper", .present = true, .letter = 'G', .value = 290, \
     .movement = MOVEMENT_GRASSHOPPER, .rayGroup = 0, .rayMask = 0x00FF \
 }
 #define C8_PIECE_NIGHTRIDER { \
-    .name = "nightrider", .present = true, .letter = 'I', .value = 450, \
+    .name = "nightrider", .present = true, .letter = 'I', .value = 615, \
     .movement = MOVEMENT_NIGHTRIDER, .leapGroup = C8_LEAP_KNIGHT \
 }
 #define C8_PIECE_CAMEL { \
-    .name = "camel", .present = true, .letter = 'M', .value = 300, \
+    .name = "camel", .present = true, .letter = 'M', .value = 365, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_CAMEL \
 }
 #define C8_PIECE_ZEBRA { \
-    .name = "zebra", .present = true, .letter = 'J', .value = 300, \
+    .name = "zebra", .present = true, .letter = 'J', .value = 355, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_ZEBRA \
 }
 #define C8_PIECE_WAZIR { \
-    .name = "wazir", .present = true, .letter = 'W', .value = 150, \
+    .name = "wazir", .present = true, .letter = 'W', .value = 140, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_WAZIR \
 }
 #define C8_PIECE_FERZ { \
-    .name = "ferz", .present = true, .letter = 'X', .value = 150, \
+    .name = "ferz", .present = true, .letter = 'X', .value = 145, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_FERZ \
 }
 #define C8_PIECE_COMMONER { \
-    .name = "commoner", .present = true, .letter = 'O', .value = 300, \
+    .name = "commoner", .present = true, .letter = 'O', .value = 310, \
     .movement = MOVEMENT_LEAPER, .leapGroup = C8_LEAP_KING \
 }
 

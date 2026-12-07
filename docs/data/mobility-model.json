@@ -1,0 +1,879 @@
+{
+ "density": 0.27,
+ "cpPerMove": 69.36332728082648,
+ "pieces": {
+  "all/knight": {
+   "build": "all",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.541,
+   "empty": 5.25,
+   "bound": false,
+   "model": 315
+  },
+  "all/bishop": {
+   "build": "all",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 5.318,
+   "empty": 8.75,
+   "bound": true,
+   "model": 369
+  },
+  "all/rook": {
+   "build": "all",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 7.36,
+   "empty": 14.0,
+   "bound": false,
+   "model": 511
+  },
+  "all/queen": {
+   "build": "all",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 12.678,
+   "empty": 22.75,
+   "bound": false,
+   "model": 879
+  },
+  "all/cannon": {
+   "build": "all",
+   "piece": "cannon",
+   "engine": 500,
+   "mobility": 6.73,
+   "empty": 14.0,
+   "bound": false,
+   "model": 467
+  },
+  "all/elephant": {
+   "build": "all",
+   "piece": "elephant",
+   "engine": 300,
+   "mobility": 4.595,
+   "empty": 5.312,
+   "bound": true,
+   "model": 319
+  },
+  "all/berolina": {
+   "build": "all",
+   "piece": "berolina",
+   "engine": 100,
+   "mobility": 1.236,
+   "empty": 1.531,
+   "bound": false,
+   "model": 86
+  },
+  "all/falcon": {
+   "build": "all",
+   "piece": "falcon",
+   "engine": 400,
+   "mobility": 4.499,
+   "empty": 7.875,
+   "bound": false,
+   "model": 312
+  },
+  "all/hunter": {
+   "build": "all",
+   "piece": "hunter",
+   "engine": 400,
+   "mobility": 4.499,
+   "empty": 7.875,
+   "bound": false,
+   "model": 312
+  },
+  "all/chancellor": {
+   "build": "all",
+   "piece": "chancellor",
+   "engine": 850,
+   "mobility": 11.902,
+   "empty": 19.25,
+   "bound": false,
+   "model": 826
+  },
+  "all/archbishop": {
+   "build": "all",
+   "piece": "archbishop",
+   "engine": 800,
+   "mobility": 9.859,
+   "empty": 14.0,
+   "bound": false,
+   "model": 684
+  },
+  "all/amazon": {
+   "build": "all",
+   "piece": "amazon",
+   "engine": 1100,
+   "mobility": 17.219,
+   "empty": 28.0,
+   "bound": false,
+   "model": 1194
+  },
+  "all/grasshopper": {
+   "build": "all",
+   "piece": "grasshopper",
+   "engine": 350,
+   "mobility": 2.59,
+   "empty": 0.0,
+   "bound": true,
+   "model": 180
+  },
+  "all/nightrider": {
+   "build": "all",
+   "piece": "nightrider",
+   "engine": 450,
+   "mobility": 7.012,
+   "empty": 9.5,
+   "bound": false,
+   "model": 486
+  },
+  "all/camel": {
+   "build": "all",
+   "piece": "camel",
+   "engine": 300,
+   "mobility": 3.784,
+   "empty": 4.375,
+   "bound": true,
+   "model": 262
+  },
+  "all/zebra": {
+   "build": "all",
+   "piece": "zebra",
+   "engine": 300,
+   "mobility": 3.244,
+   "empty": 3.75,
+   "bound": false,
+   "model": 225
+  },
+  "all/wazir": {
+   "build": "all",
+   "piece": "wazir",
+   "engine": 150,
+   "mobility": 3.027,
+   "empty": 3.5,
+   "bound": false,
+   "model": 210
+  },
+  "all/ferz": {
+   "build": "all",
+   "piece": "ferz",
+   "engine": 150,
+   "mobility": 2.649,
+   "empty": 3.062,
+   "bound": true,
+   "model": 184
+  },
+  "all/commoner": {
+   "build": "all",
+   "piece": "commoner",
+   "engine": 300,
+   "mobility": 5.677,
+   "empty": 6.562,
+   "bound": false,
+   "model": 394
+  },
+  "all/leopard": {
+   "build": "all",
+   "piece": "leopard",
+   "engine": 550,
+   "mobility": 8.611,
+   "empty": 10.562,
+   "bound": false,
+   "model": 597
+  },
+  "all/unicorn": {
+   "build": "all",
+   "piece": "unicorn",
+   "engine": 600,
+   "mobility": 8.326,
+   "empty": 9.625,
+   "bound": false,
+   "model": 578
+  },
+  "all/hawk": {
+   "build": "all",
+   "piece": "hawk",
+   "engine": 550,
+   "mobility": 8.055,
+   "empty": 9.312,
+   "bound": false,
+   "model": 559
+  },
+  "all/fortress": {
+   "build": "all",
+   "piece": "fortress",
+   "engine": 700,
+   "mobility": 9.656,
+   "empty": 12.5,
+   "bound": false,
+   "model": 670
+  },
+  "all/spider": {
+   "build": "all",
+   "piece": "spider",
+   "engine": 650,
+   "mobility": 11.206,
+   "empty": 13.562,
+   "bound": false,
+   "model": 777
+  },
+  "all/bear": {
+   "build": "all",
+   "piece": "bear",
+   "engine": 450,
+   "mobility": 4.541,
+   "empty": 5.25,
+   "bound": false,
+   "model": 315
+  },
+  "all/wildebeest": {
+   "build": "all",
+   "piece": "wildebeest",
+   "engine": 600,
+   "mobility": 4.541,
+   "empty": 5.25,
+   "bound": false,
+   "model": 315
+  },
+  "all/sergeant": {
+   "build": "all",
+   "piece": "sergeant",
+   "engine": 120,
+   "mobility": 0.845,
+   "empty": 0.875,
+   "bound": true,
+   "model": 59
+  },
+  "all/nuclea": {
+   "build": "all",
+   "piece": "nuclea",
+   "engine": 400,
+   "mobility": 5.677,
+   "empty": 6.562,
+   "bound": false,
+   "model": 394
+  },
+  "musketeer/knight": {
+   "build": "musketeer",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.541,
+   "empty": 5.25,
+   "bound": false,
+   "model": 315
+  },
+  "musketeer/bishop": {
+   "build": "musketeer",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 5.318,
+   "empty": 8.75,
+   "bound": true,
+   "model": 369
+  },
+  "musketeer/rook": {
+   "build": "musketeer",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 7.36,
+   "empty": 14.0,
+   "bound": false,
+   "model": 511
+  },
+  "musketeer/queen": {
+   "build": "musketeer",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 12.678,
+   "empty": 22.75,
+   "bound": false,
+   "model": 879
+  },
+  "musketeer/cannon": {
+   "build": "musketeer",
+   "piece": "cannon",
+   "engine": 500,
+   "mobility": 10.542,
+   "empty": 12.188,
+   "bound": false,
+   "model": 731
+  },
+  "musketeer/elephant": {
+   "build": "musketeer",
+   "piece": "elephant",
+   "engine": 600,
+   "mobility": 10.218,
+   "empty": 11.812,
+   "bound": false,
+   "model": 709
+  },
+  "musketeer/chancellor": {
+   "build": "musketeer",
+   "piece": "chancellor",
+   "engine": 850,
+   "mobility": 11.902,
+   "empty": 19.25,
+   "bound": false,
+   "model": 826
+  },
+  "musketeer/archbishop": {
+   "build": "musketeer",
+   "piece": "archbishop",
+   "engine": 800,
+   "mobility": 9.859,
+   "empty": 14.0,
+   "bound": false,
+   "model": 684
+  },
+  "musketeer/amazon": {
+   "build": "musketeer",
+   "piece": "amazon",
+   "engine": 1100,
+   "mobility": 17.219,
+   "empty": 28.0,
+   "bound": false,
+   "model": 1194
+  },
+  "musketeer/leopard": {
+   "build": "musketeer",
+   "piece": "leopard",
+   "engine": 550,
+   "mobility": 8.611,
+   "empty": 10.562,
+   "bound": false,
+   "model": 597
+  },
+  "musketeer/unicorn": {
+   "build": "musketeer",
+   "piece": "unicorn",
+   "engine": 600,
+   "mobility": 8.326,
+   "empty": 9.625,
+   "bound": false,
+   "model": 578
+  },
+  "musketeer/hawk": {
+   "build": "musketeer",
+   "piece": "hawk",
+   "engine": 550,
+   "mobility": 8.055,
+   "empty": 9.312,
+   "bound": false,
+   "model": 559
+  },
+  "musketeer/fortress": {
+   "build": "musketeer",
+   "piece": "fortress",
+   "engine": 700,
+   "mobility": 9.656,
+   "empty": 12.5,
+   "bound": false,
+   "model": 670
+  },
+  "musketeer/spider": {
+   "build": "musketeer",
+   "piece": "spider",
+   "engine": 650,
+   "mobility": 11.206,
+   "empty": 13.562,
+   "bound": false,
+   "model": 777
+  },
+  "six/knight": {
+   "build": "six",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 3.844,
+   "empty": 4.444,
+   "bound": false,
+   "model": 267
+  },
+  "six/rook": {
+   "build": "six",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 6.102,
+   "empty": 10.0,
+   "bound": false,
+   "model": 423
+  },
+  "six/queen": {
+   "build": "six",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 10.265,
+   "empty": 16.111,
+   "bound": false,
+   "model": 712
+  },
+  "modern/knight": {
+   "build": "modern",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.784,
+   "empty": 5.531,
+   "bound": false,
+   "model": 332
+  },
+  "modern/bishop": {
+   "build": "modern",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 5.801,
+   "empty": 10.074,
+   "bound": true,
+   "model": 402
+  },
+  "modern/rook": {
+   "build": "modern",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 7.852,
+   "empty": 16.0,
+   "bound": false,
+   "model": 545
+  },
+  "modern/queen": {
+   "build": "modern",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 13.653,
+   "empty": 26.074,
+   "bound": false,
+   "model": 947
+  },
+  "modern/prime minister": {
+   "build": "modern",
+   "piece": "prime minister",
+   "engine": 800,
+   "mobility": 10.585,
+   "empty": 15.605,
+   "bound": false,
+   "model": 734
+  },
+  "embassy/knight": {
+   "build": "embassy",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.757,
+   "empty": 5.5,
+   "bound": false,
+   "model": 330
+  },
+  "embassy/bishop": {
+   "build": "embassy",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 5.726,
+   "empty": 9.8,
+   "bound": true,
+   "model": 397
+  },
+  "embassy/rook": {
+   "build": "embassy",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 7.817,
+   "empty": 16.0,
+   "bound": false,
+   "model": 542
+  },
+  "embassy/queen": {
+   "build": "embassy",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 13.543,
+   "empty": 25.8,
+   "bound": false,
+   "model": 939
+  },
+  "embassy/chancellor": {
+   "build": "embassy",
+   "piece": "chancellor",
+   "engine": 850,
+   "mobility": 12.574,
+   "empty": 21.5,
+   "bound": false,
+   "model": 872
+  },
+  "embassy/archbishop": {
+   "build": "embassy",
+   "piece": "archbishop",
+   "engine": 800,
+   "mobility": 10.484,
+   "empty": 15.3,
+   "bound": false,
+   "model": 727
+  },
+  "wolf/knight": {
+   "build": "wolf",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.757,
+   "empty": 5.5,
+   "bound": false,
+   "model": 330
+  },
+  "wolf/bishop": {
+   "build": "wolf",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 5.726,
+   "empty": 9.8,
+   "bound": true,
+   "model": 397
+  },
+  "wolf/rook": {
+   "build": "wolf",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 7.817,
+   "empty": 16.0,
+   "bound": false,
+   "model": 542
+  },
+  "wolf/queen": {
+   "build": "wolf",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 13.543,
+   "empty": 25.8,
+   "bound": false,
+   "model": 939
+  },
+  "wolf/elephant": {
+   "build": "wolf",
+   "piece": "elephant",
+   "engine": 1100,
+   "mobility": 21.365,
+   "empty": 36.8,
+   "bound": false,
+   "model": 1482
+  },
+  "wolf/wolf": {
+   "build": "wolf",
+   "piece": "wolf",
+   "engine": 850,
+   "mobility": 12.574,
+   "empty": 21.5,
+   "bound": false,
+   "model": 872
+  },
+  "wolf/fox": {
+   "build": "wolf",
+   "piece": "fox",
+   "engine": 800,
+   "mobility": 10.484,
+   "empty": 15.3,
+   "bound": false,
+   "model": 727
+  },
+  "wolf/nightrider": {
+   "build": "wolf",
+   "piece": "nightrider",
+   "engine": 450,
+   "mobility": 7.823,
+   "empty": 11.0,
+   "bound": false,
+   "model": 543
+  },
+  "wolf/sergeant": {
+   "build": "wolf",
+   "piece": "sergeant",
+   "engine": 120,
+   "mobility": 0.87,
+   "empty": 0.9,
+   "bound": true,
+   "model": 60
+  },
+  "shako/knight": {
+   "build": "shako",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.982,
+   "empty": 5.76,
+   "bound": false,
+   "model": 346
+  },
+  "shako/bishop": {
+   "build": "shako",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 6.233,
+   "empty": 11.4,
+   "bound": true,
+   "model": 432
+  },
+  "shako/rook": {
+   "build": "shako",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 8.273,
+   "empty": 18.0,
+   "bound": false,
+   "model": 574
+  },
+  "shako/queen": {
+   "build": "shako",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 14.505,
+   "empty": 29.4,
+   "bound": false,
+   "model": 1006
+  },
+  "shako/cannon": {
+   "build": "shako",
+   "piece": "cannon",
+   "engine": 500,
+   "mobility": 7.681,
+   "empty": 18.0,
+   "bound": false,
+   "model": 533
+  },
+  "shako/elephant": {
+   "build": "shako",
+   "piece": "elephant",
+   "engine": 300,
+   "mobility": 5.017,
+   "empty": 5.8,
+   "bound": true,
+   "model": 348
+  },
+  "grand/knight": {
+   "build": "grand",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.982,
+   "empty": 5.76,
+   "bound": false,
+   "model": 346
+  },
+  "grand/bishop": {
+   "build": "grand",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 6.233,
+   "empty": 11.4,
+   "bound": true,
+   "model": 432
+  },
+  "grand/rook": {
+   "build": "grand",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 8.273,
+   "empty": 18.0,
+   "bound": false,
+   "model": 574
+  },
+  "grand/queen": {
+   "build": "grand",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 14.505,
+   "empty": 29.4,
+   "bound": false,
+   "model": 1006
+  },
+  "grand/marshal": {
+   "build": "grand",
+   "piece": "marshal",
+   "engine": 850,
+   "mobility": 13.255,
+   "empty": 23.76,
+   "bound": false,
+   "model": 919
+  },
+  "grand/cardinal": {
+   "build": "grand",
+   "piece": "cardinal",
+   "engine": 800,
+   "mobility": 11.215,
+   "empty": 17.16,
+   "bound": false,
+   "model": 778
+  },
+  "bear/knight": {
+   "build": "bear",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.982,
+   "empty": 5.76,
+   "bound": false,
+   "model": 346
+  },
+  "bear/bishop": {
+   "build": "bear",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 6.233,
+   "empty": 11.4,
+   "bound": true,
+   "model": 432
+  },
+  "bear/rook": {
+   "build": "bear",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 8.273,
+   "empty": 18.0,
+   "bound": false,
+   "model": 574
+  },
+  "bear/queen": {
+   "build": "bear",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 14.505,
+   "empty": 29.4,
+   "bound": false,
+   "model": 1006
+  },
+  "bear/bear": {
+   "build": "bear",
+   "piece": "bear",
+   "engine": 450,
+   "mobility": 9.965,
+   "empty": 11.52,
+   "bound": false,
+   "model": 691
+  },
+  "wildebeest/knight": {
+   "build": "wildebeest",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 5.064,
+   "empty": 5.855,
+   "bound": false,
+   "model": 351
+  },
+  "wildebeest/bishop": {
+   "build": "wildebeest",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 6.418,
+   "empty": 12.0,
+   "bound": true,
+   "model": 445
+  },
+  "wildebeest/rook": {
+   "build": "wildebeest",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 8.454,
+   "empty": 19.0,
+   "bound": false,
+   "model": 586
+  },
+  "wildebeest/queen": {
+   "build": "wildebeest",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 14.872,
+   "empty": 31.0,
+   "bound": false,
+   "model": 1032
+  },
+  "wildebeest/camel": {
+   "build": "wildebeest",
+   "piece": "camel",
+   "engine": 300,
+   "mobility": 4.467,
+   "empty": 5.164,
+   "bound": true,
+   "model": 310
+  },
+  "wildebeest/wildebeest": {
+   "build": "wildebeest",
+   "piece": "wildebeest",
+   "engine": 600,
+   "mobility": 9.531,
+   "empty": 11.018,
+   "bound": false,
+   "model": 661
+  },
+  "stratomic/knight": {
+   "build": "stratomic",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 4.982,
+   "empty": 5.76,
+   "bound": false,
+   "model": 346
+  },
+  "stratomic/bishop": {
+   "build": "stratomic",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 6.233,
+   "empty": 11.4,
+   "bound": true,
+   "model": 432
+  },
+  "stratomic/rook": {
+   "build": "stratomic",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 8.273,
+   "empty": 18.0,
+   "bound": false,
+   "model": 574
+  },
+  "stratomic/queen": {
+   "build": "stratomic",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 14.505,
+   "empty": 29.4,
+   "bound": false,
+   "model": 1006
+  },
+  "stratomic/nuclea": {
+   "build": "stratomic",
+   "piece": "nuclea",
+   "engine": 400,
+   "mobility": 5.917,
+   "empty": 6.84,
+   "bound": false,
+   "model": 410
+  },
+  "doublechess/knight": {
+   "build": "doublechess",
+   "piece": "knight",
+   "engine": 320,
+   "mobility": 5.478,
+   "empty": 6.333,
+   "bound": false,
+   "model": 380
+  },
+  "doublechess/bishop": {
+   "build": "doublechess",
+   "piece": "bishop",
+   "engine": 330,
+   "mobility": 7.464,
+   "empty": 16.042,
+   "bound": true,
+   "model": 518
+  },
+  "doublechess/rook": {
+   "build": "doublechess",
+   "piece": "rook",
+   "engine": 500,
+   "mobility": 9.409,
+   "empty": 26.0,
+   "bound": false,
+   "model": 653
+  },
+  "doublechess/queen": {
+   "build": "doublechess",
+   "piece": "queen",
+   "engine": 900,
+   "mobility": 16.872,
+   "empty": 42.042,
+   "bound": false,
+   "model": 1170
+  }
+ }
+}

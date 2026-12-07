@@ -1,0 +1,618 @@
+{
+ "all/L": {
+  "build": "all",
+  "piece": "L",
+  "name": "chancellor",
+  "value": 856.8,
+  "low": 812.9,
+  "high": 900.3,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -22.6
+   }
+  ]
+ },
+ "all/A": {
+  "build": "all",
+  "piece": "A",
+  "name": "archbishop",
+  "value": 836.7,
+  "low": 797.3,
+  "high": 875.8,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -33.1
+   }
+  ]
+ },
+ "all/Z": {
+  "build": "all",
+  "piece": "Z",
+  "name": "amazon",
+  "value": 1209.4,
+  "low": 1160.1,
+  "high": 1262.1,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 900,
+    "elo": 161.9
+   }
+  ]
+ },
+ "all/F": {
+  "build": "all",
+  "piece": "F",
+  "name": "falcon",
+  "value": 367.1,
+  "low": 318.3,
+  "high": 414.6,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": -69.5
+   }
+  ]
+ },
+ "all/H": {
+  "build": "all",
+  "piece": "H",
+  "name": "hunter",
+  "value": 289.0,
+  "low": 239.4,
+  "high": 336.5,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": -110.4
+   }
+  ]
+ },
+ "all/I": {
+  "build": "all",
+  "piece": "I",
+  "name": "nightrider",
+  "value": 615.7,
+  "low": 568.1,
+  "high": 664.4,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 60.5
+   }
+  ]
+ },
+ "all/C": {
+  "build": "all",
+  "piece": "C",
+  "name": "cannon (xiangqi)",
+  "value": 433.4,
+  "low": 386.7,
+  "high": 479.4,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": -34.9
+   }
+  ]
+ },
+ "all/S": {
+  "build": "all",
+  "piece": "S",
+  "name": "leopard",
+  "value": 733.2,
+  "low": 685.3,
+  "high": 783.5,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 122.0
+   }
+  ]
+ },
+ "all/U": {
+  "build": "all",
+  "piece": "U",
+  "name": "unicorn",
+  "value": 692.8,
+  "low": 645.8,
+  "high": 741.8,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 100.9
+   }
+  ]
+ },
+ "all/V": {
+  "build": "all",
+  "piece": "V",
+  "name": "hawk",
+  "value": 646.7,
+  "low": 598.1,
+  "high": 697.0,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 76.8
+   }
+  ]
+ },
+ "all/Y": {
+  "build": "all",
+  "piece": "Y",
+  "name": "fortress",
+  "value": 821.8,
+  "low": 772.8,
+  "high": 874.2,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 168.4
+   }
+  ]
+ },
+ "all/T": {
+  "build": "all",
+  "piece": "T",
+  "name": "spider",
+  "value": 947.3,
+  "low": 895.1,
+  "high": 1005.0,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 234.1
+   }
+  ]
+ },
+ "all/M": {
+  "build": "all",
+  "piece": "M",
+  "name": "camel",
+  "value": 367.2,
+  "low": 329.2,
+  "high": 453.3,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 27.9
+   },
+   {
+    "piece": 100,
+    "elo": 157.7
+   }
+  ]
+ },
+ "all/J": {
+  "build": "all",
+  "piece": "J",
+  "name": "zebra",
+  "value": 356.7,
+  "low": 218.7,
+  "high": 388.3,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 12.2
+   },
+   {
+    "piece": 100,
+    "elo": 85.0
+   }
+  ]
+ },
+ "all/W": {
+  "build": "all",
+  "piece": "W",
+  "name": "wazir",
+  "value": 140.6,
+  "low": -9.4,
+  "high": 204.4,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": -146.2
+   },
+   {
+    "piece": 100,
+    "elo": 33.1
+   }
+  ]
+ },
+ "all/X": {
+  "build": "all",
+  "piece": "X",
+  "name": "ferz",
+  "value": 144.3,
+  "low": 84.2,
+  "high": 189.7,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": -100.0
+   },
+   {
+    "piece": 100,
+    "elo": 25.2
+   }
+  ]
+ },
+ "all/O": {
+  "build": "all",
+  "piece": "O",
+  "name": "commoner",
+  "value": 311.7,
+  "low": 269.5,
+  "high": 353.8,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": -4.3
+   }
+  ]
+ },
+ "all/G": {
+  "build": "all",
+  "piece": "G",
+  "name": "grasshopper",
+  "value": 290.3,
+  "low": 217.6,
+  "high": 506.6,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": -28.7
+   },
+   {
+    "piece": 100,
+    "elo": 184.0
+   }
+  ]
+ },
+ "all/E": {
+  "build": "all",
+  "piece": "E",
+  "name": "elephant (ferz+alfil)",
+  "value": 339.4,
+  "low": 297.7,
+  "high": 394.1,
+  "method": "crossing",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 10.4
+   },
+   {
+    "piece": 100,
+    "elo": 129.0
+   }
+  ]
+ },
+ "musketeer/C": {
+  "build": "musketeer",
+  "piece": "C",
+  "name": "cannon (musketeer)",
+  "value": 811.4,
+  "low": 762.3,
+  "high": 864.0,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 163.0
+   }
+  ]
+ },
+ "musketeer/E": {
+  "build": "musketeer",
+  "piece": "E",
+  "name": "elephant (musketeer)",
+  "value": 783.2,
+  "low": 732.8,
+  "high": 836.9,
+  "method": "single",
+  "slope": 52.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 148.2
+   }
+  ]
+ },
+ "six/R": {
+  "build": "six",
+  "piece": "R",
+  "name": "rook (for knight)",
+  "value": 404.0,
+  "low": 381.9,
+  "high": 427.0,
+  "method": "single",
+  "slope": 114.6,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 96.2
+   }
+  ]
+ },
+ "six/Q": {
+  "build": "six",
+  "piece": "Q",
+  "name": "queen (for rook)",
+  "value": 760.1,
+  "low": 731.0,
+  "high": 793.7,
+  "method": "single",
+  "slope": 114.6,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 297.9
+   }
+  ]
+ },
+ "modern/A": {
+  "build": "modern",
+  "piece": "A",
+  "name": "prime minister (B+N)",
+  "value": 826.2,
+  "low": 767.6,
+  "high": 884.3,
+  "method": "single",
+  "slope": 36.6,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -27.0
+   }
+  ]
+ },
+ "embassy/C": {
+  "build": "embassy",
+  "piece": "C",
+  "name": "chancellor",
+  "value": 917.9,
+  "low": 848.7,
+  "high": 987.4,
+  "method": "single",
+  "slope": 38.8,
+  "references": [
+   {
+    "piece": 900,
+    "elo": 6.9
+   }
+  ]
+ },
+ "embassy/A": {
+  "build": "embassy",
+  "piece": "A",
+  "name": "archbishop",
+  "value": 904.5,
+  "low": 836.3,
+  "high": 972.7,
+  "method": "single",
+  "slope": 38.8,
+  "references": [
+   {
+    "piece": 900,
+    "elo": 1.7
+   }
+  ]
+ },
+ "shako/C": {
+  "build": "shako",
+  "piece": "C",
+  "name": "cannon (xiangqi)",
+  "value": 465.4,
+  "low": 393.3,
+  "high": 536.5,
+  "method": "single",
+  "slope": 55.3,
+  "references": [
+   {
+    "piece": 500,
+    "elo": -19.1
+   }
+  ]
+ },
+ "shako/E": {
+  "build": "shako",
+  "piece": "E",
+  "name": "elephant (ferz+alfil)",
+  "value": 351.5,
+  "low": 285.6,
+  "high": 418.0,
+  "method": "single",
+  "slope": 55.3,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 17.4
+   }
+  ]
+ },
+ "grand/M": {
+  "build": "grand",
+  "piece": "M",
+  "name": "marshal (R+N)",
+  "value": 772.9,
+  "low": 638.8,
+  "high": 903.3,
+  "method": "single",
+  "slope": 31.6,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -40.1
+   }
+  ]
+ },
+ "grand/C": {
+  "build": "grand",
+  "piece": "C",
+  "name": "cardinal (B+N)",
+  "value": 822.9,
+  "low": 694.1,
+  "high": 949.5,
+  "method": "single",
+  "slope": 31.6,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -24.4
+   }
+  ]
+ },
+ "bear/Z": {
+  "build": "bear",
+  "piece": "Z",
+  "name": "bear",
+  "value": 757.9,
+  "low": 672.7,
+  "high": 849.6,
+  "method": "single",
+  "slope": 34.6,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 151.3
+   }
+  ]
+ },
+ "wildebeest/M": {
+  "build": "wildebeest",
+  "piece": "M",
+  "name": "camel",
+  "value": 357.8,
+  "low": 290.1,
+  "high": 426.7,
+  "method": "single",
+  "slope": 64.4,
+  "references": [
+   {
+    "piece": 320,
+    "elo": 24.4
+   }
+  ]
+ },
+ "wildebeest/W": {
+  "build": "wildebeest",
+  "piece": "W",
+  "name": "wildebeest (N+camel)",
+  "value": 693.9,
+  "low": 625.7,
+  "high": 768.7,
+  "method": "single",
+  "slope": 64.4,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 125.0
+   }
+  ]
+ },
+ "wolf/W": {
+  "build": "wolf",
+  "piece": "W",
+  "name": "wolf (R+N)",
+  "value": 840.5,
+  "low": 760.8,
+  "high": 919.1,
+  "method": "single",
+  "slope": 43.9,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -26.1
+   }
+  ]
+ },
+ "wolf/F": {
+  "build": "wolf",
+  "piece": "F",
+  "name": "fox (B+N)",
+  "value": 836.6,
+  "low": 759.6,
+  "high": 912.4,
+  "method": "single",
+  "slope": 43.9,
+  "references": [
+   {
+    "piece": 900,
+    "elo": -27.9
+   }
+  ]
+ },
+ "wolf/E": {
+  "build": "wolf",
+  "piece": "E",
+  "name": "elephant (Q+nightrider)",
+  "value": 1594.0,
+  "low": 1490.7,
+  "high": 1720.9,
+  "method": "single",
+  "slope": 43.9,
+  "references": [
+   {
+    "piece": 900,
+    "elo": 304.8
+   }
+  ]
+ },
+ "wolf/I": {
+  "build": "wolf",
+  "piece": "I",
+  "name": "nightrider",
+  "value": 607.5,
+  "low": 525.5,
+  "high": 691.8,
+  "method": "single",
+  "slope": 43.9,
+  "references": [
+   {
+    "piece": 500,
+    "elo": 47.2
+   }
+  ]
+ }
+}
