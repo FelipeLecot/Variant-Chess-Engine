@@ -2,6 +2,7 @@
 #define GEOMETRY_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "typedefs.h"
@@ -13,7 +14,8 @@
  * This is the generalization of the hex engine's per-ray tables. A ray is just
  * an ordered list of cells; the builder walks a direction delta from every
  * cell until it leaves the board. Nothing downstream knows whether the board is
- * 6x6, 10x10, 91-cell hex, or something else.
+ * 6x6, 10x10, 91-cell hex, or something else. Slider lookups use one magic
+ * per ray (see geometry.c).
  *
  * The only rectangular-specific code is stepSquare(). A future non-rectangular
  * variant supplies its own stepping function and the rest of this module keeps
@@ -24,6 +26,22 @@ typedef struct {
     int16_t squares[MAX_RAY_LEN];
     uint8_t len;
 } Ray;
+
+/* Magic index data of one ray. */
+typedef struct {
+    Bitboard mask;              /* the ray without its endpoint */
+    uint64_t magic[BB_WORDS];   /* one multiplier per word */
+    uint8_t down[BB_WORDS];     /* lowest mask bit of each word */
+    uint8_t shift;              /* 64 - index bits */
+    uint32_t offset;            /* first entry in the packed table */
+} RayMagic;
+
+typedef struct {
+    size_t tableEntries;  /* packed attack-table entries */
+    int raysSearched;     /* rays without a valid stored magic */
+    long searchTries;     /* candidates tried for those rays */
+    int extraBits;        /* rays that needed one more index bit */
+} MagicStats;
 
 void initGeometry(void);
 void freeGeometry(void);
@@ -36,6 +54,8 @@ int stepDirection(int sq, int direction);
 
 /* Ray accessors. `dir` is group-local, 0..rayGroupDirCount(group)-1. */
 const Ray *rayAt(int rayGroup, int sq, int dir);
+const RayMagic *rayMagicAt(int rayGroup, int sq, int dir);
+MagicStats geometryMagicStats(void);
 int rayGroupDirCount(int rayGroup);
 int rayGroupCount(void);
 

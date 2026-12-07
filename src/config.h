@@ -191,15 +191,9 @@
 #define MAX_KINGS 4
 
 /* Longest straight/diagonal ray on a rectangular board. A ray never contains
- * the source square, so the longest one has MAX_RAY_LEN - 1 squares. */
+ * the source square, so the longest one has MAX_RAY_LEN - 1 squares. Its
+ * blocker pattern excludes the endpoint: MAX_RAY_LEN - 2 bits. */
 #define MAX_RAY_LEN ((BOARD_FILES > BOARD_RANKS) ? BOARD_FILES : BOARD_RANKS)
-
-/* A ray's blocker pattern excludes its endpoint (always attacked), so a ray of
- * length L needs L-1 bits. The longest L is MAX_RAY_LEN - 1. Very long rays
- * (Double Chess) fall back to a scan instead of a 2^14-entry table. */
-#define RAY_TABLE_BITS ((MAX_RAY_LEN - 2) > 10 ? 10 : ((MAX_RAY_LEN > 2) ? (MAX_RAY_LEN - 2) : 1))
-#define MAX_RAY_PATTERN_BITS RAY_TABLE_BITS
-#define MAX_RAY_PATTERNS     (1u << MAX_RAY_PATTERN_BITS)
 
 /* Bounds for variant-provided direction / leap / ray group tables. */
 #define MAX_DIRECTIONS   16

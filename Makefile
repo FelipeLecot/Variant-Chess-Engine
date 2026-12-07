@@ -34,7 +34,7 @@ SERVER_BIN := bin/engine-$(VARIANT)-server
 TEST_BIN := bin/test-$(VARIANT)
 
 # Measurement tools in tools/. Each one links the core of the selected variant.
-TOOLS := perftsuite
+TOOLS := perftsuite raybench magicgen
 TOOL_BINS := $(foreach t,$(TOOLS),bin/$(t)-$(VARIANT))
 
 WASM_DIR := dist/wasm

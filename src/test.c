@@ -119,6 +119,38 @@ static void test_incremental_hash_matches_recompute(void) {
     }
 }
 
+/* Every board shape has stored magics, so startup searches nothing. */
+static void test_ray_magics_stored(void) {
+    MagicStats stats = geometryMagicStats();
+    TEST_ASSERT_EQUAL_INT(0, stats.raysSearched);
+    TEST_ASSERT_EQUAL_INT(0, stats.extraBits);
+}
+
+/* The magic lookup equals a walk along the ray, for random occupancies. */
+static void test_ray_magics_match_walk(void) {
+    uint64_t rng = 99;
+    for (int trial = 0; trial < 2000; trial++) {
+        Bitboard occupancy = bbEmptyValue();
+        for (int sq = 0; sq < NUM_SQUARES; sq++) {
+            rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+            if ((rng >> 33) % 100 < 35) bbSetBit(&occupancy, sq);
+        }
+        int sq = (int)((rng >> 20) % NUM_SQUARES);
+        for (int g = 0; g < rayGroupCount(); g++) {
+            for (int d = 0; d < rayGroupDirCount(g); d++) {
+                const Ray *ray = rayAt(g, sq, d);
+                Bitboard want = bbEmptyValue();
+                for (int i = 0; i < ray->len; i++) {
+                    bbSetBit(&want, ray->squares[i]);
+                    if (bbTest(occupancy, ray->squares[i])) break;
+                }
+                Bitboard got = rayAttacks(g, sq, d, occupancy);
+                TEST_ASSERT_EQUAL_MEMORY(&want, &got, sizeof(want));
+            }
+        }
+    }
+}
+
 /* Positions that differ only in one rule field must not share a hash. */
 static void test_hash_covers_variant_state(void) {
     static const char *const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -912,6 +944,8 @@ int main(void) {
     RUN_TEST(test_incremental_hash_matches_recompute);
     RUN_TEST(test_hash_tracks_every_rule_field);
     RUN_TEST(test_hash_covers_variant_state);
+    RUN_TEST(test_ray_magics_stored);
+    RUN_TEST(test_ray_magics_match_walk);
     RUN_TEST(test_uci_round_trip);
     RUN_TEST(test_promotion_choices);
     RUN_TEST(test_checkmate_and_stalemate);
