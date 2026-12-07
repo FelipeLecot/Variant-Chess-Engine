@@ -62,6 +62,9 @@ static int addPawnMove(const Board *board, Move *moves, int count, int max,
             }
         } else {
             for (int i = 0; i < rules->promotionTypeCount; i++) {
+                /* Shared pawn rules may list a type this variant replaced
+                 * (a queen in the amazon build). It cannot be placed. */
+                if (!piecePresent(rules->promotionTypes[i])) continue;
                 count = addMove(moves, count, max, from, to, pawnType, captured,
                                 rules->promotionTypes[i], flags | MOVE_PROMOTION);
             }

@@ -119,6 +119,77 @@ static void test_incremental_hash_matches_recompute(void) {
     }
 }
 
+/* Positions that differ only in one rule field must not share a hash. */
+static void test_hash_covers_variant_state(void) {
+    static const char *const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const char *other = NULL;
+    if (strcmp(VARIANT_ID, "absorption") == 0) other = " ;a=a1=a";   /* rook + knight */
+    if (strcmp(VARIANT_ID, "crazyhouse") == 0) other = " ;pr=d1";    /* promoted queen */
+    if (strcmp(VARIANT_ID, "seirawan") == 0) other = " ;g=2,0";      /* b1 gate used */
+    if (!other) return;
+
+    char fen[FEN_MAX];
+    snprintf(fen, sizeof(fen), "%s%s", START, other);
+    Board plain = boardFromFen(START);
+    Board changed = boardFromFen(fen);
+    TEST_ASSERT_TRUE(plain.hash != changed.hash);
+}
+
+/* FEN without the two clock fields: equal keys here mean equal positions. */
+static void fenWithoutClocks(const Board *board, char *out, size_t size) {
+    char fen[FEN_MAX];
+    boardToFen(board, fen, sizeof(fen));
+    size_t used = 0;
+    int field = 0;
+    for (const char *p = fen; *p && used + 1 < size; p++) {
+        if (*p == ' ') field++;
+        if (field == 4 || field == 5) continue;
+        out[used++] = *p;
+    }
+    out[used] = '\0';
+}
+
+/*
+ * Random games, every ply: the incremental hash must equal a recomputation,
+ * and two positions must share a hash exactly when they share a FEN. The
+ * second check fails when a rule field is in the FEN but not in the hash.
+ */
+static void test_hash_tracks_every_rule_field(void) {
+    enum { GAMES = 24, PLIES = 80, MAX_SEEN = GAMES * PLIES };
+    static char seenFen[MAX_SEEN][FEN_MAX];
+    static uint64_t seenHash[MAX_SEEN];
+    int seen = 0;
+    uint64_t rng = 12345;
+
+    for (int game = 0; game < GAMES; game++) {
+        Board board = boardFromFen(VARIANT.startFen);
+        for (int ply = 0; ply < PLIES; ply++) {
+            Move moves[MAX_MOVES];
+            int count = generateLegalMoves(&board, moves, MAX_MOVES);
+            if (count == 0 || gameStatus(&board, count) != GAME_ON) break;
+            rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+            makeMove(&board, &moves[(rng >> 33) % (uint64_t)count]);
+            TEST_ASSERT_EQUAL_UINT64(boardComputeHash(&board), board.hash);
+
+            char key[FEN_MAX];
+            fenWithoutClocks(&board, key, sizeof(key));
+            for (int i = 0; i < seen; i++) {
+                bool sameFen = strcmp(seenFen[i], key) == 0;
+                bool sameHash = seenHash[i] == board.hash;
+                if (sameFen != sameHash) {
+                    printf("hash/FEN mismatch:\n  %s\n  %s\n", seenFen[i], key);
+                    TEST_FAIL_MESSAGE("hash does not match FEN identity");
+                }
+            }
+            if (seen < MAX_SEEN) {
+                strcpy(seenFen[seen], key);
+                seenHash[seen] = board.hash;
+                seen++;
+            }
+        }
+    }
+}
+
 static void test_uci_round_trip(void) {
     Board board = boardStart();
     Move moves[MAX_MOVES];
@@ -182,7 +253,11 @@ static void test_promotion_choices(void) {
     for (int i = 0; i < count; i++)
         if (moves[i].from == from && moves[i].to == to) promotions++;
 
-    TEST_ASSERT_EQUAL_INT(rules->promotionTypeCount, promotions);
+    /* Only declared pieces can be promoted to. */
+    int expected = 0;
+    for (int i = 0; i < rules->promotionTypeCount; i++)
+        if (piecePresent(rules->promotionTypes[i])) expected++;
+    TEST_ASSERT_EQUAL_INT(expected, promotions);
 }
 
 static void test_checkmate_and_stalemate(void) {
@@ -835,6 +910,8 @@ int main(void) {
     RUN_TEST(test_start_position_pieces);
     RUN_TEST(test_start_legal_move_count);
     RUN_TEST(test_incremental_hash_matches_recompute);
+    RUN_TEST(test_hash_tracks_every_rule_field);
+    RUN_TEST(test_hash_covers_variant_state);
     RUN_TEST(test_uci_round_trip);
     RUN_TEST(test_promotion_choices);
     RUN_TEST(test_checkmate_and_stalemate);

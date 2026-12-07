@@ -484,7 +484,8 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
         }
     }
 
-    boardRecompute(board);
+    /* Absorption masks are part of the hash, so set them before the hash is
+     * computed. */
     if (VARIANT.rules.absorption) {
         for (int sq = 0; sq < NUM_SQUARES; sq++) {
             if (board->squares[sq] == SQUARE_EMPTY) continue;
@@ -497,6 +498,7 @@ bool parseFen(Board *board, const char *fen, char *error, size_t errorSize) {
             if (board->absorbMask[sq] == 0) board->absorbMask[sq] = mask;
         }
     }
+    boardRecompute(board);
     return true;
 }
 

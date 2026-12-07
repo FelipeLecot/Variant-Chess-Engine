@@ -20,7 +20,9 @@ uint64_t zobCastlingKey(int mask);
 uint64_t zobEpKey(int sq);
 
 /* Auxiliary state that is not encoded by the piece placement: three-check
- * counters, Falcon-Hunter reserves, and Chess960 castling origins. */
+ * counters, reserves and hands, gates, absorbed capabilities, Chess960
+ * castling origins. Only the fields that the variant's rules read are hashed,
+ * so the key is cheap for plain variants. makeMove() calls it twice. */
 uint64_t zobStateKey(const Board *board);
 
 #endif

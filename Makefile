@@ -33,10 +33,14 @@ UCI_BIN := bin/engine-$(VARIANT)
 SERVER_BIN := bin/engine-$(VARIANT)-server
 TEST_BIN := bin/test-$(VARIANT)
 
+# Measurement tools in tools/. Each one links the core of the selected variant.
+TOOLS := perftsuite
+TOOL_BINS := $(foreach t,$(TOOLS),bin/$(t)-$(VARIANT))
+
 WASM_DIR := dist/wasm
 WASM_SRC := $(CORE_SRC) src/engine_ops.c vendor/cjson/cJSON.c src/wasm/bindings.c
 
-.PHONY: all build server test all-tests wasm wasm-all release clean distclean
+.PHONY: all build server test all-tests tools wasm wasm-all release clean distclean
 
 all:
 	@for v in $(VARIANTS); do \
@@ -66,6 +70,12 @@ all-tests:
 	@for v in $(VARIANTS); do \
 		$(MAKE) --no-print-directory test VARIANT=$$v || exit 1; \
 	done
+
+tools: $(TOOL_BINS)
+
+bin/%-$(VARIANT): tools/%.c $(CORE_SRC) VERSION
+	@mkdir -p bin
+	$(CC) $(CFLAGS) -o $@ $< $(CORE_SRC) $(LDFLAGS) -lm
 
 # Builds one ES-module WASM artifact per variant. Requires Docker (the Emscripten
 # image is pulled on first use). Output is dist/wasm/engine-<variant>.js, a
