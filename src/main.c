@@ -28,7 +28,10 @@ static int runBench(void) {
     Board board = boardStart();
     printf("%s %s variant=%s\n", ENGINE_NAME, ENGINE_VERSION, VARIANT.name);
 
-    for (int depth = 1; depth <= 4; depth++) {
+    /* Duck Chess multiplies every move by the empty squares: its perft(4) is
+     * about 10^11 nodes, far past a smoke test. */
+    int maxPerft = VARIANT.rules.duck ? 2 : 4;
+    for (int depth = 1; depth <= maxPerft; depth++) {
         long long start = nowMs();
         uint64_t nodes = perft(&board, depth);
         long long elapsed = nowMs() - start;

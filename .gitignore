@@ -64,3 +64,5 @@ ehthumbs.db
 *.backup
 *_test.o
 board_test.o
+# Texel position dumps (large; regenerate with tools/piecevalues.py)
+docs/data/positions-*.txt*

@@ -239,8 +239,9 @@ static void initRiders(void) {
                     searchMagic(m, ray, scratch, stamp, &epoch, sq, d);
                     magicStats.raysSearched++;
                 }
+                /* A ray without blocker bits always has index 0. */
                 m->offset = (uint32_t)total;
-                total += (size_t)1 << (64 - m->shift);
+                total += rayBits(ray) ? (size_t)1 << (64 - m->shift) : 1;
             }
         }
     }

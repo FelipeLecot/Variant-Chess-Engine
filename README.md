@@ -141,6 +141,34 @@ falcon/hunter movement, grasshopper jumps, nightriders, Berolina pawns,
 Chess960 castling, Falcon-Hunter entry, kingless elimination, King of the Hill and
 three-check results.
 
+## Tools
+
+`make tools VARIANT=<mode>` builds every measurement tool for one variant. They
+are not part of the engine binaries.
+
+| Tool | What it measures |
+| --- | --- |
+| `perftsuite` | perft from middlegame positions reached by random play, for regression |
+| `raybench` | slider lookup: v0.6 pattern table, per-ray magic, per-square magic, bit scan |
+| `magicgen` | prints the `src/ray_magics.h` block for the selected board shape |
+| `match` | engine-vs-engine games with an in-process referee (A/B or imbalance) |
+| `pieceval` | mobility model and generated piece-square tables of every piece |
+| `treedump` | the alpha-beta tree of one search, as JSON lines (`-DSEARCH_TRACE`) |
+| `texelfeat` / `texelfit` | features and fit for Texel tuning of piece values |
+| `branching` | nodes per depth and the effective branching factor |
+
+Python helpers in `tools/`: `matches.py` (parallel match driver), `piecevalues.py`
+(self-play measurement and mobility model), `texel.py` (reference fitter),
+`treefig.py` and `pstfig.py` (figures).
+
+```sh
+make tools VARIANT=all
+./bin/raybench-all 4000000 0.35
+python3 tools/matches.py ab --variant shako --a bin/engine-shako --b /tmp/old/bin/engine-shako
+python3 tools/piecevalues.py run --pairs 200 --depth 4 --only all
+python3 tools/piecevalues.py mobility
+```
+
 ## Perft
 
 | Variant | d1 | d2 | d3 | d4 |
@@ -166,19 +194,26 @@ The short version:
 - **Bitboard width is derived from the board size.** `Bitboard` is an array of
   `BB_WORDS` 64-bit words, so 36 cells use one word and 100 cells use two.
 - **Geometry is generated, not hand-written.** Every variant declares direction deltas.
-  `initGeometry()` walks each direction from every square, records the ray, and fills a
-  blocker-pattern table.
+  `initGeometry()` walks each direction from every square, records the ray, and indexes
+  its attack table with a per-ray magic multiply. One magic per 64-bit word makes the
+  index work on boards of any width.
 - **Movement is a small set of kinds:** leaper, rider, cannon, pawn, king, directional
   rider, grasshopper, nightrider, and Berolina pawn. A piece may combine several
   components; a chancellor is a rook rider plus a knight leap, for example.
 - **Legality is make-and-test.** Pseudo-legal moves are filtered by applying the move and
-  asking whether any of the mover's kings is attacked. Kingless Horde sides skip that
+  asking whether any of the mover's kings is attacked. The attack test intersects the
+  possible attackers with the pieces on the squares that can attack the target on an
+  empty board (reverse tables, built from the piece data). Kingless Horde sides skip the
   test and use the elimination result instead.
 - **Zobrist keys are deterministic.** A fixed-seed xorshift generator produces the same
   keys on every run, which makes hash bugs reproducible.
-- **Positional scores are generated.** Piece-square values come from center proximity and
-  relative rank, so they work on 6x6, 8x8, and 10x10 without a hand-written table per
-  size.
+- **Positional scores are generated from mobility.** Each piece-square score is its
+  expected number of moves from that square, minus the board average, times 8 cp. The
+  same rule gives a knight its centre bonus, a rook a small one, and every fairy piece a
+  table, including per-colour tables for directional pieces.
+- **Piece values are measured.** Self-play imbalance matches turn an Elo result into a
+  pawn difference (`tools/piecevalues.py`); Texel tuning and a mobility model are kept
+  as cross-checks. See `docs/data/`.
 - **Start positions are data.** Fixed variants use a FEN. Chess960 generates a legal
   random back rank and Shredder castling letters. Really Bad Chess generates random
   back ranks from a piece pool.
@@ -206,8 +241,9 @@ from this repository's WASM/JSON artifacts, but not from the live site.
 
 - single-threaded search, no pondering, no opening book, no endgame tablebases
 - `go infinite` is capped at depth 8 because the UCI loop is synchronous
-- evaluation is material + generated piece-square scores; new fairy pieces use the
-  default positional term until per-piece tuning is added
+- evaluation is material + mobility-based piece-square scores; there is no pawn
+  structure, king safety or mobility beyond the tables
+- values are measured at depth-4 self-play, so they carry that search horizon
 - insufficient-material detection is conservative (K vs K, K + one minor vs K)
 
 ## Versioning and releases
@@ -221,7 +257,8 @@ Variant Chess Engine 0.3.0 variant=shako board=10x10
 ```
 
 Create a release the same way as the other engines: bump `VERSION`, update
-`CHANGELOG.md`, build, tag, and push the tag.
+`CHANGELOG.md`, build, tag, and push the tag. After adding a board shape or a new
+direction set, regenerate the ray magics with `scripts/gen-ray-magics.sh` first.
 
 ```sh
 make release

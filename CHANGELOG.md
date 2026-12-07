@@ -4,6 +4,54 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.7.0] - 2026-12-07
+
+### Added
+
+- Piece values measured by self-play for every piece that no standard value
+  covers: chancellor, archbishop, amazon, falcon, hunter, nightrider, cannon,
+  elephant, leopard, unicorn, hawk, fortress, spider, camel, zebra, wazir,
+  ferz, commoner, grasshopper, bear, wildebeest, marshal, cardinal, wolf,
+  fox, prime minister and the musketeer pieces. See `docs/data/`.
+- Piece-square tables generated from each piece's expected mobility on the
+  board, so every piece (and every directional piece per colour) gets a table
+  with no new code. Pawns score cubed progress to promotion.
+- `setoption name Value_<letter> value <cp>` replaces a piece value for
+  tuning.
+- Search tracing (`-DSEARCH_TRACE`) and a tree dump, used to compare the tree
+  under different evaluations (`tools/treedump.c`, `tools/treefig.py`).
+- Tools: `perftsuite` (middlegame perft), `raybench` (attack lookup
+  comparison), `magicgen` + `scripts/gen-ray-magics.sh` (per-ray magics),
+  `match` + `tools/matches.py` (engine vs engine), `pieceval` and
+  `tools/piecevalues.py` (value models and self-play measurement),
+  `texelfeat` + `tools/texel.py` (Texel tuning), `branching`.
+
+### Changed
+
+- Slider attacks use per-ray magic bitboards instead of a blocker-pattern
+  table packed one bit test at a time. Each 64-bit word gets its own
+  multiplier and is shifted down to its lowest mask bit first. Tables are
+  packed per ray, so 16x12 no longer needs a scan fallback. Cannons and
+  grasshoppers reuse the rider lookup instead of walking their rays.
+- `isSquareAttacked()` uses reverse attack tables instead of building the
+  whole attack set of one side.
+- The auxiliary Zobrist key hashes only the fields that the variant's rules
+  read.
+
+### Fixed
+
+- The auxiliary Zobrist key now covers absorption masks, Crazyhouse promoted
+  flags and Seirawan vacated gates, which change legal play. Before, the
+  transposition table and the repetition test could mix positions that differ
+  only in those fields. FEN parsing also set absorption masks after computing
+  the hash.
+- A royal piece that is not the king (the maharajah) no longer contributes
+  20,000 cp to every evaluation.
+- Retired showcase builds (`grasshopper`, `chancellor`, `archbishop`,
+  `amazon`, `nightrider`, `camel`, `zebra`, `cannon`) promoted pawns to
+  pieces the build does not declare, which produced undeclared piece types
+  that `boardToFen()` wrote as an empty letter.
+
 ## [0.6.2] - 2026-12-04
 
 ### Fixed

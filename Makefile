@@ -34,7 +34,7 @@ SERVER_BIN := bin/engine-$(VARIANT)-server
 TEST_BIN := bin/test-$(VARIANT)
 
 # Measurement tools in tools/. Each one links the core of the selected variant.
-TOOLS := perftsuite raybench magicgen
+TOOLS := perftsuite raybench magicgen match pieceval treedump texelfeat texelfit branching
 TOOL_BINS := $(foreach t,$(TOOLS),bin/$(t)-$(VARIANT))
 
 WASM_DIR := dist/wasm
@@ -72,6 +72,9 @@ all-tests:
 	done
 
 tools: $(TOOL_BINS)
+
+# treedump needs the search trace hook.
+bin/treedump-$(VARIANT): CFLAGS += -DSEARCH_TRACE
 
 bin/%-$(VARIANT): tools/%.c $(CORE_SRC) VERSION
 	@mkdir -p bin
