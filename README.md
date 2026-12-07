@@ -241,9 +241,10 @@ from this repository's WASM/JSON artifacts, but not from the live site.
 
 - single-threaded search, no pondering, no opening book, no endgame tablebases
 - `go infinite` is capped at depth 8 because the UCI loop is synchronous
-- evaluation is material + mobility-based piece-square scores; there is no pawn
-  structure, king safety or mobility beyond the tables
-- values are measured at depth-4 self-play, so they carry that search horizon
+- evaluation is material + mobility-based piece-square scores, plus fixed pawn-structure,
+  king-shield and development terms; there is no passed-pawn or king-attack term
+- values are measured at depth-4 self-play (depth 3 on 9x9 and larger), so they carry
+  that search horizon
 - insufficient-material detection is conservative (K vs K, K + one minor vs K)
 
 ## Versioning and releases
