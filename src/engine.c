@@ -1,4 +1,5 @@
 #include "bitboard.h"
+#include "board.h"
 #include "engine.h"
 #include "evaluation.h"
 #include "geometry.h"
@@ -14,6 +15,7 @@ void engineInit(void) {
 
     initBitboards();
     initGeometry();
+    initAttackTables();
     initZobrist();
     initEvaluation();
     ttInit(DEFAULT_HASH_MB);

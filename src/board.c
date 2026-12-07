@@ -201,7 +201,7 @@ static uint8_t maskForType(int type) {
     }
 }
 
-static Bitboard componentAttacks(const Board *board, const PieceMoveSpec *component,
+static Bitboard componentAttacks(Bitboard occupancy, const PieceMoveSpec *component,
                                  int color, int sq) {
     switch (component->movement) {
         case MOVEMENT_LEAPER:
@@ -210,24 +210,24 @@ static Bitboard componentAttacks(const Board *board, const PieceMoveSpec *compon
 
         case MOVEMENT_RIDER:
             return riderAttacksRange(component->rayGroup, sq, component->rayMask,
-                                     board->all, component->maxRange);
+                                     occupancy, component->maxRange);
 
         case MOVEMENT_CANNON:
-            return cannonAttacks(component->rayGroup, sq, component->rayMask, board->all);
+            return cannonAttacks(component->rayGroup, sq, component->rayMask, occupancy);
 
         case MOVEMENT_DIRECTIONAL_RIDER: {
             Bitboard attack = riderAttacks(component->rayGroup, sq,
-                                           component->forwardMask[color], board->all);
+                                           component->forwardMask[color], occupancy);
             return bbOr(attack, riderAttacks(component->rayGroup, sq,
-                                             component->backwardMask[color], board->all));
+                                             component->backwardMask[color], occupancy));
         }
 
         case MOVEMENT_GRASSHOPPER:
             return grasshopperAttacks(component->rayGroup, sq, component->rayMask,
-                                      board->all);
+                                      occupancy);
 
         case MOVEMENT_NIGHTRIDER:
-            return nightriderAttacks(component->leapGroup, sq, board->all);
+            return nightriderAttacks(component->leapGroup, sq, occupancy);
 
         case MOVEMENT_PAWN:
         case MOVEMENT_BEROLINA_PAWN:
@@ -250,67 +250,136 @@ static Bitboard componentAttacks(const Board *board, const PieceMoveSpec *compon
     }
 }
 
+/* Attacks of one Absorption piece, built from its capability mask. */
+static Bitboard absorbedAttacks(const Board *board, int type, int color, int sq,
+                                Bitboard occupancy) {
+    Bitboard attack = bbEmptyValue();
+    uint8_t mask = board->absorbMask[sq];
+    if (mask == 0) mask = maskForType(type);
+    if (type == PIECE_KING) {
+        PieceMoveSpec kingSpec;
+        memset(&kingSpec, 0, sizeof(kingSpec));
+        kingSpec.movement = MOVEMENT_KING;
+        kingSpec.leapGroup = 1;
+        attack = bbOr(attack, componentAttacks(occupancy, &kingSpec, color, sq));
+    }
+    for (int bit = 1; bit <= 8; bit <<= 1) {
+        if (!(mask & bit)) continue;
+        PieceMoveSpec masked;
+        memset(&masked, 0, sizeof(masked));
+        if (bit == 1) {
+            masked.movement = MOVEMENT_PAWN;
+        } else if (bit == 2) {
+            masked.movement = MOVEMENT_LEAPER;
+            masked.leapGroup = 0;
+        } else if (bit == 4) {
+            masked.movement = MOVEMENT_RIDER;
+            masked.rayGroup = 0;
+            masked.rayMask = 0x00F0;
+        } else {
+            masked.movement = MOVEMENT_RIDER;
+            masked.rayGroup = 0;
+            masked.rayMask = 0x000F;
+        }
+        attack = bbOr(attack, componentAttacks(occupancy, &masked, color, sq));
+    }
+    return attack;
+}
+
+/* Attacks of a piece of `type` on `sq`, from its PieceSpec components. */
+static Bitboard specAttacks(int type, int color, int sq, Bitboard occupancy) {
+    const PieceSpec *spec = pieceSpec(type);
+    PieceMoveSpec primary = {
+        .movement = spec->movement,
+        .leapGroup = spec->leapGroup,
+        .rayGroup = spec->rayGroup,
+        .rayMask = spec->rayMask,
+        .maxRange = spec->maxRange,
+        .forwardMask = { spec->forwardMask[0], spec->forwardMask[1] },
+        .backwardMask = { spec->backwardMask[0], spec->backwardMask[1] },
+    };
+    Bitboard attack = componentAttacks(occupancy, &primary, color, sq);
+    for (int i = 0; i < spec->extraMoveCount; i++)
+        attack = bbOr(attack, componentAttacks(occupancy, &spec->extraMoves[i], color, sq));
+    return attack;
+}
+
+/*
+ * Reverse attack tables, the generalized "super-piece" test.
+ *
+ * ATTACKERS[color][type][target] holds every square from which a piece of
+ * that type and color attacks `target` on an empty board. Blockers only remove
+ * attacks, so a real attacker must stand on one of these squares. For pure
+ * leapers and pawns the set is exact. For the other kinds the candidate is
+ * confirmed with its real attack set. The table is built by transposing the
+ * forward attack sets, so directional pieces (pawns, falcon, hunter) are
+ * handled without special cases.
+ */
+static Bitboard ATTACKERS[2][PIECE_TYPE_COUNT][NUM_SQUARES];
+static bool ATTACK_IS_EXACT[PIECE_TYPE_COUNT];
+
+static bool componentIgnoresBlockers(uint8_t movement) {
+    return movement == MOVEMENT_LEAPER || movement == MOVEMENT_KING
+        || movement == MOVEMENT_PAWN || movement == MOVEMENT_BEROLINA_PAWN
+        || movement == MOVEMENT_SERGEANT_PAWN;
+}
+
+/* Every square a piece could attack on some board. Blockers only remove
+ * rider and cannon attacks, so the empty board gives the superset. A
+ * grasshopper needs a hurdle, so its superset is the full line instead. */
+static Bitboard specReach(int type, int color, int sq) {
+    const PieceSpec *spec = pieceSpec(type);
+    Bitboard reach = specAttacks(type, color, sq, bbEmptyValue());
+    if (spec->movement == MOVEMENT_GRASSHOPPER)
+        reach = bbOr(reach, riderAttacks(spec->rayGroup, sq, spec->rayMask, bbEmptyValue()));
+    for (int i = 0; i < spec->extraMoveCount; i++) {
+        const PieceMoveSpec *extra = &spec->extraMoves[i];
+        if (extra->movement == MOVEMENT_GRASSHOPPER)
+            reach = bbOr(reach, riderAttacks(extra->rayGroup, sq, extra->rayMask,
+                                             bbEmptyValue()));
+    }
+    return reach;
+}
+
+void initAttackTables(void) {
+    memset(ATTACKERS, 0, sizeof(ATTACKERS));
+    for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+        const PieceSpec *spec = pieceSpec(type);
+        ATTACK_IS_EXACT[type] = false;
+        if (!spec->present) continue;
+
+        bool exact = componentIgnoresBlockers(spec->movement);
+        for (int i = 0; i < spec->extraMoveCount; i++)
+            if (!componentIgnoresBlockers(spec->extraMoves[i].movement)) exact = false;
+        ATTACK_IS_EXACT[type] = exact;
+
+        for (int color = 0; color < 2; color++) {
+            for (int from = 0; from < NUM_SQUARES; from++) {
+                Bitboard reach = specReach(type, color, from);
+                while (!bbIsEmpty(reach)) {
+                    int target = bbLsb(reach);
+                    bbClearBit(&reach, target);
+                    bbSetBit(&ATTACKERS[color][type][target], from);
+                }
+            }
+        }
+    }
+}
+
 Bitboard attacksBy(const Board *board, int color) {
     Bitboard attack = bbEmptyValue();
 
     for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
-        const PieceSpec *spec = pieceSpec(type);
-        if (!spec->present) continue;
-
+        if (!pieceSpec(type)->present) continue;
         if (VARIANT.rules.atomic && type == PIECE_KING) continue;
 
         Bitboard pieces = board->pieces[color][type];
         while (!bbIsEmpty(pieces)) {
             int sq = bbLsb(pieces);
             bbClearBit(&pieces, sq);
-
-            if (VARIANT.rules.absorption) {
-                uint8_t mask = board->absorbMask[sq];
-                if (mask == 0) mask = maskForType(type);
-                if (type == PIECE_KING) {
-                    PieceMoveSpec kingSpec;
-                    memset(&kingSpec, 0, sizeof(kingSpec));
-                    kingSpec.movement = MOVEMENT_KING;
-                    kingSpec.leapGroup = 1;
-                    attack = bbOr(attack, componentAttacks(board, &kingSpec, color, sq));
-                }
-                for (int bit = 1; bit <= 8; bit <<= 1) {
-                    if (!(mask & bit)) continue;
-                    PieceMoveSpec masked;
-                    memset(&masked, 0, sizeof(masked));
-                    if (bit == 1) {
-                        masked.movement = MOVEMENT_PAWN;
-                    } else if (bit == 2) {
-                        masked.movement = MOVEMENT_LEAPER;
-                        masked.leapGroup = 0;
-                    } else if (bit == 4) {
-                        masked.movement = MOVEMENT_RIDER;
-                        masked.rayGroup = 0;
-                        masked.rayMask = 0x00F0;
-                    } else {
-                        masked.movement = MOVEMENT_RIDER;
-                        masked.rayGroup = 0;
-                        masked.rayMask = 0x000F;
-                    }
-                    attack = bbOr(attack, componentAttacks(board, &masked, color, sq));
-                }
-                continue;
-            }
-
-            PieceMoveSpec primary = {
-                .movement = spec->movement,
-                .leapGroup = spec->leapGroup,
-                .rayGroup = spec->rayGroup,
-                .rayMask = spec->rayMask,
-                .maxRange = spec->maxRange,
-                .forwardMask = { spec->forwardMask[0], spec->forwardMask[1] },
-                .backwardMask = { spec->backwardMask[0], spec->backwardMask[1] },
-            };
-            attack = bbOr(attack, componentAttacks(board, &primary, color, sq));
-            for (int i = 0; i < spec->extraMoveCount; i++) {
-                attack = bbOr(attack, componentAttacks(board, &spec->extraMoves[i],
-                                                       color, sq));
-            }
+            attack = bbOr(attack, VARIANT.rules.absorption
+                ? absorbedAttacks(board, type, color, sq, board->all)
+                : specAttacks(type, color, sq, board->all));
         }
     }
 
@@ -318,7 +387,35 @@ Bitboard attacksBy(const Board *board, int color) {
 }
 
 bool isSquareAttacked(const Board *board, int sq, int color) {
-    return bbTest(attacksBy(board, color), sq);
+    for (int type = 0; type < PIECE_TYPE_COUNT; type++) {
+        if (!pieceSpec(type)->present) continue;
+        if (VARIANT.rules.atomic && type == PIECE_KING) continue;
+
+        Bitboard pieces = board->pieces[color][type];
+        if (bbIsEmpty(pieces)) continue;
+
+        /* Absorbed capabilities are per square, not per type. */
+        if (VARIANT.rules.absorption) {
+            while (!bbIsEmpty(pieces)) {
+                int from = bbLsb(pieces);
+                bbClearBit(&pieces, from);
+                if (bbTest(absorbedAttacks(board, type, color, from, board->all), sq))
+                    return true;
+            }
+            continue;
+        }
+
+        Bitboard candidates = bbAnd(pieces, ATTACKERS[color][type][sq]);
+        if (bbIsEmpty(candidates)) continue;
+        if (ATTACK_IS_EXACT[type]) return true;
+
+        while (!bbIsEmpty(candidates)) {
+            int from = bbLsb(candidates);
+            bbClearBit(&candidates, from);
+            if (bbTest(specAttacks(type, color, from, board->all), sq)) return true;
+        }
+    }
+    return false;
 }
 
 bool inCheck(const Board *board, int color) {
