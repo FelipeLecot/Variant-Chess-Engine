@@ -316,7 +316,10 @@ raw results are in `docs/data/piece-values.json`.
 `tools/texelfeat.c` + `tools/texelfit.c` fit the same values to the results of
 those games (Texel tuning), and `tools/pieceval.c` computes the mobility model
 described below. The three estimates are compared in the article; the shipped
-values come from the self-play matches, rounded to 5 cp.
+values come from the self-play matches, rounded to 5 cp. On the 17 pieces measured
+all three ways on 8x8, self-play and Texel correlate at 0.985 (mean absolute
+difference 74 cp), self-play and the mobility model at 0.966 (94 cp), and the model
+and Texel at 0.959 (94 cp).
 
 ### Positional tables
 
