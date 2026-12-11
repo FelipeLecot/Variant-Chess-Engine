@@ -99,6 +99,7 @@ GET  /ready
 POST /start
 POST /legal-moves
 POST /analyze
+POST /stop
 POST /apply-move
 ```
 

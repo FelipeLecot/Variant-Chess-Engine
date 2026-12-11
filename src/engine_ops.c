@@ -217,6 +217,12 @@ char *engineApplyMove(const char *requestJson) {
     return renderAndDelete(json);
 }
 
+static volatile int g_stop;
+
+void engineRequestStop(void) {
+    g_stop = 1;
+}
+
 char *engineAnalyze(const char *requestJson) {
     engineInit();
 
@@ -246,10 +252,12 @@ char *engineAnalyze(const char *requestJson) {
         return errorJson("invalid-position");
     }
 
+    g_stop = 0;
     SearchLimits limits;
     memset(&limits, 0, sizeof(limits));
     limits.depth = depth;
     limits.movetimeMs = maxTimeMs;
+    limits.stop = &g_stop;
     limits.historyHashes = history;
     limits.historyCount = historyLen;
 

@@ -47,6 +47,14 @@ static void handleAnalyze(const HttpRequest *req, HttpResponse *res) {
     writeRawJsonResponse(res, 200, engineAnalyze(req->body));
 }
 
+static void handleStop(const HttpRequest *req, HttpResponse *res) {
+    (void)req;
+    engineRequestStop();
+    cJSON *json = cJSON_CreateObject();
+    cJSON_AddBoolToObject(json, "stopping", true);
+    writeJsonResponse(res, 200, json);
+}
+
 static void handleApplyMove(const HttpRequest *req, HttpResponse *res) {
     /* Rejections stay HTTP 200; the body's "error" field signals them. */
     writeRawJsonResponse(res, 200, engineApplyMove(req->body));
@@ -63,6 +71,7 @@ int main(void) {
         {"POST", "/start", handleStart, true},
         {"POST", "/legal-moves", handleLegalMoves, true},
         {"POST", "/analyze", handleAnalyze, true},
+        {"POST", "/stop", handleStop, false},
         {"POST", "/apply-move", handleApplyMove, true},
     };
 

@@ -30,6 +30,10 @@ char *engineLegalMoves(const char *requestJson);
  * Rejection: { "error": "illegal-or-unknown-move" } with HTTP 200. */
 char *engineApplyMove(const char *requestJson);
 
+/* Ask the running analyze call to stop after its current deepening iteration.
+ * The first iteration is never aborted, so the caller still gets a legal move. */
+void engineRequestStop(void);
+
 /* Request: { "position", "depth"?: int, "maxTimeMs"?: long }.
  * Response: { "position", "depth", "completedDepth", "evaluationCentipawns",
  *             "bestMove", "gameOver", "winner", "inCheck", "nodesSearched",
