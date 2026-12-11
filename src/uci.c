@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <pthread.h>
 
 #include "board.h"
 #include "config.h"
@@ -68,6 +69,44 @@ static void cmdPosition(char *args) {
     }
 }
 
+static volatile int g_stop;
+static pthread_t g_searchThread;
+static int g_searchRunning = 0;
+static SearchLimits g_limits;
+
+static void *runSearch(void *arg) {
+    (void)arg;
+    SearchResult result;
+    searchPosition(&g_board, &g_limits, &result);
+
+    unsigned long long nps = result.timeMs > 0
+        ? (unsigned long long)result.nodes * 1000ULL / (unsigned long long)result.timeMs
+        : 0;
+
+    printf("info depth %d score ", result.completedDepth);
+    printScore(result.eval);
+    printf(" nodes %llu nps %llu time %lld\n",
+           (unsigned long long)result.nodes, nps, result.timeMs);
+
+    if (result.haveMove) {
+        char text[16];
+        moveToUci(&result.bestMove, text, sizeof(text));
+        printf("bestmove %s\n", text);
+    } else {
+        printf("bestmove 0000\n");
+    }
+    fflush(stdout);
+    return NULL;
+}
+
+static void stopSearch(void) {
+    if (!g_searchRunning)
+        return;
+    g_stop = 1;
+    pthread_join(g_searchThread, NULL);
+    g_searchRunning = 0;
+}
+
 static void cmdGo(char *args) {
     SearchLimits limits;
     memset(&limits, 0, sizeof(limits));
@@ -99,32 +138,19 @@ static void cmdGo(char *args) {
             token = strtok_r(NULL, " ", &save);
             if (token) limits.movestogo = atoi(token);
         } else if (strcmp(token, "infinite") == 0) {
-            /* Synchronous engine: a true infinite search would block the
-             * protocol loop forever. Cap it instead of pretending. */
-            if (limits.depth == 0) limits.depth = 8;
+            limits.depth = MAX_SEARCH_DEPTH;
         }
     }
 
-    SearchResult result;
-    searchPosition(&g_board, &limits, &result);
+    stopSearch();
+    g_stop = 0;
+    limits.stop = &g_stop;
+    g_limits = limits;
 
-    unsigned long long nps = result.timeMs > 0
-        ? (unsigned long long)result.nodes * 1000ULL / (unsigned long long)result.timeMs
-        : 0;
-
-    printf("info depth %d score ", result.completedDepth);
-    printScore(result.eval);
-    printf(" nodes %llu nps %llu time %lld\n",
-           (unsigned long long)result.nodes, nps, result.timeMs);
-
-    if (result.haveMove) {
-        char text[16];
-        moveToUci(&result.bestMove, text, sizeof(text));
-        printf("bestmove %s\n", text);
-    } else {
-        printf("bestmove 0000\n");
-    }
-    fflush(stdout);
+    if (pthread_create(&g_searchThread, NULL, runSearch, NULL) == 0)
+        g_searchRunning = 1;
+    else
+        runSearch(NULL);
 }
 
 static void cmdSetOption(char *args) {
@@ -195,9 +221,11 @@ void uciLoop(void) {
         } else if (strcmp(line, "isready") == 0) {
             printf("readyok\n");
         } else if (strcmp(line, "ucinewgame") == 0) {
+            stopSearch();
             ttClear();
             g_board = boardStart();
         } else if (strncmp(line, "position ", 9) == 0) {
+            stopSearch();
             cmdPosition(line + 9);
         } else if (strcmp(line, "go") == 0) {
             cmdGo(line + 2);
@@ -217,9 +245,12 @@ void uciLoop(void) {
         } else if (strcmp(line, "eval") == 0) {
             printf("eval white %d, side-to-move %d\n",
                    evaluateWhite(&g_board), evaluateSideToMove(&g_board));
+        } else if (strcmp(line, "stop") == 0) {
+            stopSearch();
         } else if (strcmp(line, "help") == 0) {
-            printf("commands: uci isready ucinewgame position go setoption perft fen d eval quit\n");
+            printf("commands: uci isready ucinewgame position go stop setoption perft fen d eval quit\n");
         } else if (strcmp(line, "quit") == 0) {
+            stopSearch();
             break;
         }
         fflush(stdout);

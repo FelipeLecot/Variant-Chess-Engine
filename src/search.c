@@ -18,6 +18,7 @@ typedef struct {
     int maxDepth;
     long long deadlineMs; /* 0 = no deadline */
     bool aborted;
+    volatile int *stop;
 
     Move killers[MAX_SEARCH_DEPTH][2];
     int history[2][NUM_SQUARES];
@@ -134,6 +135,10 @@ static uint64_t historySignature(const uint64_t *hashes, int count) {
 
 static bool checkTime(SearchContext *ctx) {
     if (ctx->aborted) return true;
+    if (ctx->stop && *ctx->stop) {
+        ctx->aborted = true;
+        return true;
+    }
     if (!ctx->deadlineMs) return false;
     if ((ctx->nodes & (TIME_CHECK_INTERVAL - 1)) != 0) return false;
     if (nowMs() < ctx->deadlineMs) return false;
@@ -457,6 +462,7 @@ void searchPosition(const Board *board, const SearchLimits *limits,
     memset(&ctx.rootBest, 0, sizeof(ctx.rootBest));
     ctx.historyHashes = limits->historyHashes;
     ctx.historyCount = limits->historyCount;
+    ctx.stop = limits->stop;
     ctx.historyKey = historySignature(limits->historyHashes, limits->historyCount);
 
     long long start = nowMs();
@@ -474,6 +480,7 @@ void searchPosition(const Board *board, const SearchLimits *limits,
     for (int depth = 1; depth <= maxDepth; depth++) {
         ctx.maxDepth = depth;
         ctx.aborted = false;
+        ctx.stop = (depth == 1) ? NULL : limits->stop;
 
         /* The first iteration is never abortable. Even a 1 ms budget must
          * produce one real legal move, not `bestmove 0000`. */

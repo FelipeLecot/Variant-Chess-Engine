@@ -21,6 +21,10 @@ typedef struct {
      * occurrence of the same position is a draw. May be NULL/0. */
     const uint64_t *historyHashes;
     int historyCount;
+
+    /* Set by the UCI front end to abort the search. The first deepening
+     * iteration ignores it so a stop always yields a legal move. */
+    volatile int *stop;
 } SearchLimits;
 
 typedef struct {

@@ -13,7 +13,7 @@ VERSION_DEFINE := -DENGINE_VERSION='"$(VERSION)"'
 
 CFLAGS ?= -O2
 CFLAGS += -std=c11 -Wall -Wextra -Wno-unused-parameter -Wno-unused-function
-CFLAGS += -D_POSIX_C_SOURCE=200809L
+CFLAGS += -D_POSIX_C_SOURCE=200809L -pthread
 CFLAGS += -DVARIANT_$(VARIANT_UPPER) $(VERSION_DEFINE)
 CFLAGS += -Isrc -Ilibs/unity -Ivendor/cjson
 
