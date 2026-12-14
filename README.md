@@ -41,15 +41,12 @@ The extended FEN letters and per-variant rules are documented in
 ## Build
 
 ```sh
-make all                 # UCI + HTTP server binaries for every variant
-make VARIANT=shako       # only the shako pair
-make VARIANT=horde       # only the horde pair
-make server VARIANT=all  # only the HTTP server
-make wasm-all            # dist/wasm/engine-<variant>.js
+make all                 # UCI binary for every variant
+make VARIANT=shako       # only the shako binary
+make VARIANT=horde       # only the horde binary
 ```
 
-Requirements: a C11 compiler and `make`. WASM needs Docker with the Emscripten
-image (pulled on first use). No third-party runtime dependencies.
+Requirements: a C11 compiler and `make`. No third-party runtime dependencies.
 
 ## Run
 
@@ -83,51 +80,13 @@ Convenience commands outside UCI:
 `bench` runs perft 1-4 and a search at the variant default depth. It is the quick smoke test for CI and for a
 new build on a new machine.
 
-## JSON service
+## Service and WebAssembly adapters
 
-The native service speaks the same JSON contract as the Cursed Chess engine. See
-[`docs/JSON-CONTRACT.md`](docs/JSON-CONTRACT.md).
-
-```sh
-make server VARIANT=all
-APP_HOST=0.0.0.0 APP_PORT=4000 ./bin/engine-all-server
-```
-
-```
-GET  /health
-GET  /ready
-POST /start
-POST /legal-moves
-POST /analyze
-POST /stop
-POST /apply-move
-```
-
-The server is thread-per-connection, but engine-exclusive routes are serialized
-because the search keeps process-global attack tables and a transposition table.
-
-Empty or missing `position` uses the variant start position. `chess960` and
-`reallybadchess` generate a fresh start, so a caller that needs a reproducible game
-should store the returned FEN and send it back on later requests.
-
-## WASM
-
-```sh
-make wasm-all
-```
-
-Output:
-
-```
-dist/wasm/engine-six.js
-dist/wasm/engine-shako.js
-dist/wasm/engine-all.js
-...
-```
-
-Each file is a self-contained ES module (`SINGLE_FILE=1`) exporting the factory
-`createVariantEngineModule`. The exported functions are `wasm_init`, `wasm_start`,
-`wasm_legal_moves`, `wasm_analyze`, `wasm_apply_move`, and `wasm_free_string`.
+This repository is the C engine core and UCI front end only. The JSON/HTTP
+service, its `/stop` endpoint, the Dockerfile and the Emscripten WASM adapter
+live in the `cursed-chess` platform repository at `apps/engines/variant/`, which
+pins this repository as its `upstream/` submodule. The core exposes the UCI
+`stop` command and the `SearchLimits.stop` cancellation flag the adapters use.
 
 ## Test
 
@@ -136,8 +95,8 @@ make all-tests
 ```
 
 Every variant runs the same Unity suite: bitboards, FEN round-trips, incremental
-Zobrist hashes, UCI notation round-trips, promotion choices, perft, JSON operations,
-and rule-specific tests. The 8x8 modes add tests for compound pieces, directional
+Zobrist hashes, UCI notation round-trips, promotion choices, perft, and
+rule-specific tests. The JSON adapter tests live with the adapter in `cursed-chess`. The 8x8 modes add tests for compound pieces, directional
 falcon/hunter movement, grasshopper jumps, nightriders, Berolina pawns,
 Chess960 castling, Falcon-Hunter entry, kingless elimination, King of the Hill and
 three-check results.
@@ -229,19 +188,17 @@ This repository publishes the engine binaries; it does not deploy the website.
 mode appears there only after:
 
 1. this repository is released and tagged;
-2. `cursed-chess/apps/engines/variant` is bumped to that tag;
+2. `cursed-chess/apps/engines/variant/upstream` is bumped to that tag;
 3. the site's API variant enum/router and start FENs include the mode;
 4. the web variant switch, square-board parser, piece artwork and routes include it;
 5. puzzle pools are seeded for the mode;
 6. the engine service is added to compose/ECR/Helm and deployed.
 
-Until those steps happen, a mode is available from `bin/engine-<variant>` and
-from this repository's WASM/JSON artifacts, but not from the live site.
+Until those steps happen, a mode is available from `bin/engine-<variant>`, but not from the live site.
 
 ## Engine limits
 
 - single-threaded search, no pondering, no opening book, no endgame tablebases
-- `go infinite` is capped at depth 8 because the UCI loop is synchronous
 - evaluation is material + mobility-based piece-square scores, plus fixed pawn-structure,
   king-shield and development terms; there is no passed-pawn or king-attack term
 - values are measured at depth-4 self-play (depth 3 on 9x9 and larger), so they carry
@@ -280,6 +237,3 @@ the version, so a pin is unambiguous.
 ## License
 
 GPL-3.0-only. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
-
-The vendored cJSON library keeps its own MIT license in
-[`vendor/cjson/LICENSE`](vendor/cjson/LICENSE).

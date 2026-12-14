@@ -9,7 +9,6 @@
 #include "config.h"
 #include "engine.h"
 #include "evaluation.h"
-#include "engine_ops.h"
 #include "fen.h"
 #include "geometry.h"
 #include "movegen.h"
@@ -428,94 +427,6 @@ static void test_perft_start(void) {
         TEST_ASSERT_EQUAL_UINT64(3364, perft(&board, 2));
         TEST_ASSERT_EQUAL_UINT64(185938, perft(&board, 3));
     }
-}
-
-static void test_json_legal_moves(void) {
-    char *json = engineLegalMoves("{\"position\":\"\"}");
-    TEST_ASSERT_NOT_NULL(json);
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"moves\""));
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"generatedBy\""));
-    free(json);
-}
-
-static void test_json_apply_move(void) {
-    Board board = boardStart();
-    char start[FEN_MAX];
-    boardToFen(&board, start, sizeof(start));
-
-    Move moves[MAX_MOVES];
-    int count = generateLegalMoves(&board, moves, MAX_MOVES);
-    TEST_ASSERT_TRUE(count > 0);
-
-    char notation[16];
-    moveToUci(&moves[0], notation, sizeof(notation));
-
-    char request[1024];
-    snprintf(request, sizeof(request),
-             "{\"position\":\"%s\",\"notation\":\"%s\"}", start, notation);
-
-    char *json = engineApplyMove(request);
-    TEST_ASSERT_NOT_NULL(json);
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"sideToMove\""));
-    TEST_ASSERT_NULL(strstr(json, "\"error\""));
-    free(json);
-}
-
-static void test_json_rejects_illegal_move(void) {
-    char *json = engineApplyMove("{\"position\":\"\",\"notation\":\"a1a1\"}");
-    TEST_ASSERT_NOT_NULL(json);
-    TEST_ASSERT_NOT_NULL(strstr(json, "illegal-or-unknown-move"));
-    free(json);
-}
-
-static void test_json_apply_move_threefold(void) {
-    /* The editor-only `all` build shares FEN letters between several piece
-     * types (O/W/X/M), so a history FEN does not round-trip to the same hash.
-     * It is not a served game mode and never uses repetition. */
-    if (strcmp(VARIANT_ID, "all") == 0) return;
-
-    Board board = boardStart();
-    char start[FEN_MAX];
-    boardToFen(&board, start, sizeof(start));
-
-    Move moves[MAX_MOVES];
-    int count = generateLegalMoves(&board, moves, MAX_MOVES);
-    TEST_ASSERT_TRUE(count > 0);
-
-    Board after = board;
-    makeMove(&after, &moves[0]);
-    char result[FEN_MAX];
-    boardToFen(&after, result, sizeof(result));
-
-    char notation[16];
-    moveToUci(&moves[0], notation, sizeof(notation));
-
-    char request[FEN_MAX * 4];
-    snprintf(request, sizeof(request),
-             "{\"position\":\"%s\",\"notation\":\"%s\",\"history\":[\"%s\",\"%s\"]}",
-             start, notation, result, result);
-
-    char *json = engineApplyMove(request);
-    TEST_ASSERT_NOT_NULL(json);
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"gameOver\":\"draw\""));
-    TEST_ASSERT_NOT_NULL(strstr(json, "threefold-repetition"));
-    free(json);
-}
-
-static void test_json_analyze(void) {
-    Board board = boardStart();
-    char start[FEN_MAX];
-    boardToFen(&board, start, sizeof(start));
-
-    char request[1024];
-    snprintf(request, sizeof(request),
-             "{\"position\":\"%s\",\"depth\":1}", start);
-
-    char *json = engineAnalyze(request);
-    TEST_ASSERT_NOT_NULL(json);
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"completedDepth\":1"));
-    TEST_ASSERT_NOT_NULL(strstr(json, "\"evaluationCentipawns\""));
-    free(json);
 }
 
 /* ---- variant-specific rules ---- */
@@ -999,11 +910,6 @@ int main(void) {
     RUN_TEST(test_checkmate_and_stalemate);
     RUN_TEST(test_mirror_perft);
     RUN_TEST(test_perft_start);
-    RUN_TEST(test_json_legal_moves);
-    RUN_TEST(test_json_apply_move);
-    RUN_TEST(test_json_rejects_illegal_move);
-    RUN_TEST(test_json_apply_move_threefold);
-    RUN_TEST(test_json_analyze);
     RUN_TEST(test_falcon_hunter_entry);
     RUN_TEST(test_chess960_castling);
     RUN_TEST(test_berolina_pawn);

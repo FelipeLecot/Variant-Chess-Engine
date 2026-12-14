@@ -11,10 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build UCI and server binaries
+      - name: Build UCI binaries
         run: make all
 
-      - name: Run both test suites
+      - name: Run the test suite
         run: make all-tests
 
       - name: Smoke-test the binaries
@@ -30,21 +30,3 @@ jobs:
 
       - name: Build release tarballs
         run: make release
-
-      - name: Build server images
-        run: |
-          docker build --build-arg VARIANT=six -t variant-chess-engine:six .
-          docker build --build-arg VARIANT=shako -t variant-chess-engine:shako .
-
-  wasm:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build WASM artifacts
-        run: make wasm-all
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wasm
-          path: dist/wasm/*.js
