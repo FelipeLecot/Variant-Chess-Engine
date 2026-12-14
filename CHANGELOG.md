@@ -4,6 +4,20 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic
 versioning.
 
+## [0.7.4] - 2026-12-14
+
+### Added
+
+- UCI `stop` command: searches run in a background thread, `go infinite` runs until
+  stopped, and `position`/`ucinewgame`/`quit` stop a running search first.
+- `SearchLimits.stop` cancellation flag for embedders.
+
+### Changed
+
+- The HTTP/JSON service, `/stop` endpoint, Dockerfile, WASM bindings and their tests
+  moved to `cursed-chess/apps/engines/variant`. This repository is now the C core
+  and UCI front end only.
+
 ## [0.7.3] - 2026-12-07
 
 ### Fixed
